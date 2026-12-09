@@ -1,0 +1,70 @@
+[
+  {
+    "name": "app.thot.finance.FinanceConfig",
+    "allDeclaredFields": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "unsafeAllocated": true
+  },
+  {
+    "name": "app.thot.finance.Account",
+    "allDeclaredFields": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "unsafeAllocated": true
+  },
+  {
+    "name": "app.thot.finance.Category",
+    "allDeclaredFields": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "unsafeAllocated": true
+  },
+  {
+    "name": "app.thot.finance.Budget",
+    "allDeclaredFields": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "unsafeAllocated": true
+  },
+  {
+    "name": "app.thot.finance.Recurrence",
+    "allDeclaredFields": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "unsafeAllocated": true
+  },
+  {
+    "name": "app.thot.finance.Recurrence$Frequency",
+    "allDeclaredFields": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true
+  },
+  {
+    "name": "app.thot.finance.Goal",
+    "allDeclaredFields": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "unsafeAllocated": true
+  },
+  {
+    "name": "app.thot.finance.ImportRule",
+    "allDeclaredFields": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "unsafeAllocated": true
+  },
+  {
+    "name": "app.thot.finance.Transaction",
+    "allDeclaredFields": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true,
+    "unsafeAllocated": true
+  },
+  {
+    "name": "app.thot.finance.TransactionType",
+    "allDeclaredFields": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true
+  }
+]

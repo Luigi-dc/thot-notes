@@ -181,7 +181,6 @@ public final class GraphScreen implements Screen {
         empty.getStyleClass().add("empty-state");
         empty.getChildren().addAll(Ui.icon(Feather.SHARE_2, 34, "empty-icon"), emptyTitle, emptyBody);
 
-        center.getStyleClass().add("graph-center");
         center.getChildren().addAll(canvasHolder, empty, controls, hintBox, hover);
         root.setCenter(center);
 
@@ -447,7 +446,6 @@ public final class GraphScreen implements Screen {
     }
 
     private void draw() {
-        if (shell != null) shell.glassContentChanged();
         GraphicsContext gc = canvas.getGraphicsContext2D();
         double width = canvas.getWidth();
         double height = canvas.getHeight();

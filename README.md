@@ -106,7 +106,6 @@ thot-platform/  servizi di piattaforma (file chooser, capability)
 thot-ui/        JavaFX, editor, renderer, schermate, tema e i18n
 thot-desktop/   launcher desktop
 thot-mobile/    launcher GluonFX e configurazione Android/iOS
-docs/           architettura e inventario QA
 ```
 
 Il package Java di base è `app.thot`; l'`applicationId` Android è `thot.notes`.
@@ -169,12 +168,7 @@ Su questa macchina la suite completa (`DISPLAY=:0 mvn test`) esegue 104 test
 (PBKDF2 e persistenza), `ProtectionUiTest` (leak di finanze, notifiche, overlay
 e lock screen), `ProtectionStartupUiTest` (blocco all'avvio) e `AutoLockUiTest`
 (timer e riarmo per attività). `NewVaultUiTest` copre la pagina di creazione del
-vault, la cartella su disco e il rifiuto di una cartella non vuota. Il dettaglio
-del blocco è in [`docs/RAPPORTO-BLOCCO-8.md`](docs/RAPPORTO-BLOCCO-8.md); la
-pagina di creazione è in
-[`docs/RAPPORTO-NUOVO-VAULT.md`](docs/RAPPORTO-NUOVO-VAULT.md). Il collaudo
-Android sull'S25 Ultra è in
-[`docs/RAPPORTO-ANDROID.md`](docs/RAPPORTO-ANDROID.md).
+vault, la cartella su disco e il rifiuto di una cartella non vuota.
 
 La suite TestFX usa Monocle headless su CI. L'avviso
 `Too small int buffer size` di Monocle è un limite del framebuffer headless, non

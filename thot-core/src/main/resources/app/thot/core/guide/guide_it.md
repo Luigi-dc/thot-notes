@@ -159,20 +159,15 @@ I link diventano cliccabili e le foto vanno nella cartella degli allegati, già 
 
 ## 4. Scrivere
 
-### Scrittura e Lettura
+### Leggere e scrivere nella stessa nota
 
-In alto ci sono due modalità:
-
-- **Scrittura** (matita): modifichi la nota.
-- **Lettura** (libro): vedi la nota impaginata, con titoli, tabelle, immagini e caselle da spuntare.
-
-🖥️ Per passare dall'una all'altra premi **Ctrl+E**. Thot ricorda la modalità di ogni nota.
+Non ci sono modalità da cambiare: la nota è sempre impaginata, con titoli, tabelle, immagini e caselle da spuntare, e ci scrivi direttamente. Tocca un link, un tag, una casella o un'immagine e Thot fa quello che ti aspetti; tocca il testo e scrivi.
 
 Nelle note lunghe, quando scorri verso il basso compare in basso a destra il pulsante **↑**: toccalo per tornare subito all'inizio.
 
 ### Scrivere senza vedere i simboli
 
-In **Scrittura** la nota ha già il suo aspetto finito, su telefono e computer: non vedi mai simboli come `**`, `#` o `|`, nemmeno dove sta il cursore. Scrivi e basta, e il testo si formatta mentre lo scrivi:
+La nota ha già il suo aspetto finito mentre scrivi, su telefono e computer: non vedi mai simboli come `**`, `#` o `|`, nemmeno dove sta il cursore. Scrivi e basta, e il testo si formatta mentre lo scrivi:
 
 - Premi **Grassetto** (o scrivi `**parola**`) e quello che scrivi dopo viene in grassetto. Per i titoli e gli elenchi puoi anche scrivere all'inizio della riga `# `, `- ` o `1. ` seguiti da uno spazio.
 - Il cursore si muove una lettera alla volta: i simboli nascosti non lo fermano e non si cancellano per sbaglio. **Backspace** all'inizio di un titolo, di un elenco o di una citazione toglie prima il segno e lascia il testo.
@@ -236,7 +231,7 @@ Quando copi, i simboli nascosti vengono con il testo: incollando in un'altra not
 
 ## 5. Markdown in pratica
 
-Qui trovi cosa puoi scrivere in una nota e come appare. In **Scrittura** vedi solo il risultato; sotto ogni voce c'è il testo che Thot scrive nel file, utile se un giorno apri la nota con un altro programma. Se vuoi provare a mano, copia gli esempi in una nota con **··· → Modifica come testo**, poi torna alla nota formattata o passa a **Lettura**.
+Qui trovi cosa puoi scrivere in una nota e come appare. Nella nota vedi solo il risultato; sotto ogni voce c'è il testo che Thot scrive nel file, utile se un giorno apri la nota con un altro programma. Se vuoi provare a mano, copia gli esempi in una nota con **··· → Modifica come testo**, poi torna alla nota formattata.
 
 > [!note] Il file resta Markdown
 > Anche se non vedi i simboli, la nota è sempre un normale file Markdown (`.md`): niente formati speciali, la apri con qualsiasi programma di testo.
@@ -272,7 +267,7 @@ Dalla barra (**Elenco**, **Attività**) o scrivendo `- `, `1. ` o `- [ ] ` all'i
 - [x] cosa fatta
 ```
 
-Le caselle si spuntano con un tocco, in **Scrittura** come in **Lettura**: la nota si salva da sola.
+Le caselle si spuntano con un tocco: la nota si salva da sola.
 
 ### Tabelle
 
@@ -316,7 +311,7 @@ Un callout è un riquadro colorato con un'icona e un titolo. Lo inserisci con **
 > Il testo del riquadro.
 ```
 
-Al posto di `tip` puoi usare: `note`, `info`, `warning`, `danger`, `success`, `question`, `quote`, `example`, `bug`. In Lettura tocca il titolo del riquadro per chiuderlo o aprirlo; in Scrittura è sempre aperto.
+Al posto di `tip` puoi usare: `note`, `info`, `warning`, `danger`, `success`, `question`, `quote`, `example`, `bug`.
 
 ### Formule
 
@@ -340,7 +335,7 @@ print("ciao")
 ```
 ````
 
-In Lettura il blocco di codice ha il pulsante **Copia codice**.
+Il blocco di codice ha il pulsante **Copia codice**.
 
 ### Note a piè di pagina
 
@@ -377,11 +372,11 @@ Scrivi il nome di un'altra nota tra doppie parentesi quadre:
 
 La seconda riga mostra un testo diverso ("la mia lista"), la terza apre direttamente la sezione "Frutta".
 
-In **Lettura** tocca il collegamento per aprire la nota. Se la nota non esiste, Thot chiede **Vuoi crearla?**: tocca **Crea nota** e la nota nasce subito.
+Tocca il collegamento e scegli **Apri link** per aprire la nota. Se la nota non esiste, Thot chiede **Vuoi crearla?**: tocca **Crea nota** e la nota nasce subito.
 
 ### Tag
 
-Scrivi `#` seguito da una parola, per esempio `#lavoro` o `#casa/bollette` (tag dentro un altro tag). In Lettura tocca un tag per vedere tutte le note che lo usano.
+Scrivi `#` seguito da una parola, per esempio `#lavoro` o `#casa/bollette` (tag dentro un altro tag). Tocca un tag per vedere tutte le note che lo usano.
 
 ### Il pannello Informazioni
 
@@ -421,9 +416,9 @@ Thot copia il file nella cartella **Allegati** del vault e scrive il collegament
 
 ### Guardare le immagini
 
-- In **Scrittura** e in **Lettura** tocca (🖥️ clicca) un'immagine per vederla a schermo intero, con **Ingrandisci**, **Riduci** e **Adatta alla finestra**.
+- Tocca (🖥️ clicca) un'immagine per vederla a schermo intero, con **Ingrandisci**, **Riduci** e **Adatta alla finestra**.
 - Per toglierla dalla nota, dal visore scegli **Rimuovi dalla nota** e conferma. Il file resta nel vault; **Annulla** la rimette nella nota.
-- In **Lettura** tieni premuto (🖥️ clic destro) su un'immagine per cambiarne la dimensione: **Piccola**, **Media**, **Grande**, **Larghezza piena**.
+- Tieni premuto (🖥️ clic destro) su un'immagine per cambiarne la dimensione: **Piccola**, **Media**, **Grande**, **Larghezza piena**.
 - I documenti (per esempio un PDF) compaiono come riquadro: toccalo per aprirli con un'altra app.
 
 ## 8. Cercare
@@ -539,7 +534,7 @@ vista: riepilogo
 ```
 ````
 
-Per `vista` puoi usare anche: `categorie`, `transazioni`, `budget`, `anno`. Il riquadro si vede in **Lettura**.
+Per `vista` puoi usare anche: `categorie`, `transazioni`, `budget`, `anno`. Il riquadro compare nella nota al posto del testo.
 
 ## 12. Protezione con PIN
 
@@ -652,7 +647,6 @@ Su Mac usa **Cmd** al posto di **Ctrl**.
 | --- | --- |
 | Ctrl+N | Nuova nota |
 | Ctrl+S | Salva subito |
-| Ctrl+E | Scrittura / Lettura |
 | Ctrl+B / Ctrl+I | Grassetto / Corsivo |
 | Ctrl+K | Inserisci un link |
 | Ctrl+Z / Ctrl+Maiusc+Z | Annulla / Ripeti |
@@ -721,7 +715,7 @@ Alcune app per computer (per esempio Claude Desktop, Claude Code o Cursor) posso
 ## 17. Problemi comuni
 
 **Non vedo la tastiera sul telefono.**
-Tocca il punto del testo dove vuoi scrivere. Se sei in **Lettura**, passa a **Scrittura**.
+Tocca il punto del testo dove vuoi scrivere.
 
 **Non trovo più una nota.**
 Usa **Cerca** con una parola che contiene. Se l'hai eliminata, è nella cartella `.thot/trash` del vault (capitolo 3).

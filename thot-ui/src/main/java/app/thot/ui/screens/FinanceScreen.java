@@ -83,6 +83,14 @@ public final class FinanceScreen implements Screen {
     private final Label comparisonValue = new Label();
     private final FinanceChart chart = new FinanceChart();
     private final FinanceChart categoryChart = new FinanceChart();
+    /** The phone draws the page as cards, in the glass pill's style; the desktop keeps its own. */
+    private final boolean phoneStyle = app.thot.platform.Platform.isMobile();
+    /** The phone's category chart: a ring beside the legend. */
+    private final FinanceChart categoryRing = new FinanceChart();
+    /** The category card on the phone, hidden on a month with no expense. */
+    private VBox categoryBlock;
+    /** The colour of each category in the month shown, for the rows' initials. */
+    private ToIntFunction<String> rowColor = name -> 0;
     private final VBox categoriesBox = new VBox(2);
     private final VBox budgetBox = new VBox(2);
     private final VBox transactions = new VBox(2);
@@ -198,28 +206,69 @@ public final class FinanceScreen implements Screen {
         HBox.setHgrow(actionSpacer, Priority.ALWAYS);
         HBox actionRow = new HBox(6, yearToggle, monthToggle, actionSpacer);
         actionRow.setAlignment(Pos.CENTER_LEFT);
-        header.getChildren().addAll(monthRow, actionRow);
-        // Beside the month where they fit. On a 320 dp phone a single row clipped
-        // the title to "OT..." and pushed the trailing buttons off the right edge.
-        HBox actions = new HBox(6, manage, add);
-        actionRow.getChildren().add(actions);
+        if (phoneStyle) {
+            // The title as on Notes, the ⋯ beside it; the month in a bar, the Year/Month switch
+            // beside it. The pill's + adds a transaction, so there is no + here.
+            Label pageTitle = new Label(context.i18n().t("finance.title"));
+            pageTitle.setId("finance-page-title");
+            pageTitle.getStyleClass().add("page-title");
+            pageTitle.setMinWidth(Region.USE_PREF_SIZE);
+            Region titleSpacer = new Region();
+            HBox.setHgrow(titleSpacer, Priority.ALWAYS);
+            HBox mode = new HBox(yearToggle, monthToggle);
+            mode.getStyleClass().add("finance-mode");
+            mode.setAlignment(Pos.CENTER);
+            mode.setMinWidth(Region.USE_PREF_SIZE);
+            // Year/Month beside the ⋯: the month bar below then has the whole width, so a long
+            // month ("settembre 2026") is never cut on a 360 dp phone.
+            HBox titleRow = new HBox(8, pageTitle, titleSpacer, mode, manage);
+            titleRow.getStyleClass().add("finance-title-row");
+            titleRow.setAlignment(Pos.CENTER_LEFT);
+            monthRow.getChildren().remove(monthSpacer);
+            monthLabel.getStyleClass().remove("page-title");
+            monthLabel.getStyleClass().add("finance-month-label");
+            monthLabel.setMinWidth(0);
+            monthLabel.setMaxWidth(Double.MAX_VALUE);
+            monthLabel.setAlignment(Pos.CENTER);
+            HBox.setHgrow(monthLabel, Priority.ALWAYS);
+            monthRow.getStyleClass().add("finance-month-bar");
+            monthRow.setSpacing(0);
+            monthRow.setMaxWidth(Double.MAX_VALUE);
+            header.getChildren().addAll(titleRow, monthRow);
+            header.getStyleClass().add("finance-phone-header");
+        } else {
+            header.getChildren().addAll(monthRow, actionRow);
+            // Beside the month where they fit. On a 320 dp phone a single row clipped
+            // the title to "OT..." and pushed the trailing buttons off the right edge.
+            HBox actions = new HBox(6, manage, add);
+            actionRow.getChildren().add(actions);
+            root.widthProperty().addListener((observable, oldWidth, width) -> {
+                HBox place = width.doubleValue() >= 374 ? monthRow : actionRow;
+                if (actions.getParent() != place) {
+                    ((HBox) actions.getParent()).getChildren().remove(actions);
+                    place.getChildren().add(actions);
+                }
+            });
+        }
         monthRow.setMinWidth(0);
         header.setMinWidth(0);
-        root.widthProperty().addListener((observable, oldWidth, width) -> {
-            HBox place = width.doubleValue() >= 374 ? monthRow : actionRow;
-            if (actions.getParent() != place) {
-                ((HBox) actions.getParent()).getChildren().remove(actions);
-                place.getChildren().add(actions);
-            }
-        });
 
         // The balance first and large, then income and expense as one line of text.
         // Same three values as before; only how they are laid out changes.
         VBox cards = new VBox(6);
-        cards.getChildren().addAll(
-                card(context.i18n().t("finance.balance"), balanceValue, true),
-                flow(card(context.i18n().t("finance.income"), incomeValue, false),
-                        card(context.i18n().t("finance.expense"), expenseValue, false)));
+        if (phoneStyle) {
+            // One card: the balance, then income and expense as two tiles, then the comparison.
+            HBox tiles = new HBox(8, tile(context.i18n().t("finance.income"), incomeValue),
+                    tile(context.i18n().t("finance.expense"), expenseValue));
+            tiles.getStyleClass().add("finance-tiles");
+            cards.getChildren().addAll(card(context.i18n().t("finance.balance"), balanceValue, true), tiles, comparisonValue);
+            cards.getStyleClass().addAll("finance-summary", "finance-block");
+        } else {
+            cards.getChildren().addAll(
+                    card(context.i18n().t("finance.balance"), balanceValue, true),
+                    flow(card(context.i18n().t("finance.income"), incomeValue, false),
+                            card(context.i18n().t("finance.expense"), expenseValue, false)));
+        }
 
         incomeValue.getStyleClass().add("money-in");
         expenseValue.getStyleClass().add("money-out");
@@ -260,8 +309,23 @@ public final class FinanceScreen implements Screen {
         fitContentToViewport(monthlyScroll, monthlyPane);
         VBox.setVgrow(monthlyScroll, Priority.ALWAYS);
 
-        monthlyPane.getChildren().addAll(cards, comparisonValue, chartTitle, chart, catTitle, categoryChart,
-                categoriesBox, budgetTitle, budgetBox, transactions);
+        if (phoneStyle) {
+            categoryRing.setId("finance-category-ring");
+            categoryRing.setMinSize(96, 96);
+            categoryRing.setPrefSize(96, 96);
+            categoryRing.setMaxSize(96, 96);
+            categoriesBox.setMinWidth(0);
+            // The ring above, the legend below at full width: beside the ring a 360 dp phone has
+            // no room for a name, its share and its amount on one line.
+            StackPane ringHolder = new StackPane(categoryRing);
+            ringHolder.setPadding(new Insets(4, 0, 6, 0));
+            categoryBlock = block(catTitle, ringHolder, categoriesBox);
+            monthlyPane.getChildren().addAll(cards, block(chartTitle, chart), categoryBlock,
+                    block(budgetTitle, budgetBox), transactions);
+        } else {
+            monthlyPane.getChildren().addAll(cards, comparisonValue, chartTitle, chart, catTitle, categoryChart,
+                    categoriesBox, budgetTitle, budgetBox, transactions);
+        }
 
         annualSummary.getStyleClass().add("finance-amount");
         annualSummary.setWrapText(true);
@@ -332,6 +396,26 @@ public final class FinanceScreen implements Screen {
         return box;
     }
 
+    /** The phone's income or expense tile: the caption above the amount. */
+    private Node tile(String title, Label value) {
+        Label caption = new Label(title);
+        caption.getStyleClass().add("caption");
+        value.getStyleClass().add("finance-amount");
+        VBox tile = new VBox(2, caption, value);
+        tile.getStyleClass().add("finance-tile");
+        tile.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(tile, Priority.ALWAYS);
+        return tile;
+    }
+
+    /** A card of the phone's page: a heading and what it heads. */
+    private VBox block(Node... content) {
+        VBox block = new VBox(8, content);
+        block.getStyleClass().add("finance-block");
+        block.setMinWidth(0);
+        return block;
+    }
+
     private Node flow(Node... items) {
         FlowPane line = new FlowPane(20, 2);
         line.getStyleClass().add("finance-flow");
@@ -349,6 +433,7 @@ public final class FinanceScreen implements Screen {
     /* ------------------------------------------------------------------ */
 
     private void refresh() {
+        if (shell != null) shell.glassContentChanged();
         I18n i18n = context.i18n();
         boolean allowed = context.canShowFinance();
         header.setVisible(allowed);
@@ -428,6 +513,14 @@ public final class FinanceScreen implements Screen {
         chart.setDailyStacks(FinanceSlices.daily(monthTransactions, month, color),
                 month.equals(YearMonth.now()) ? LocalDate.now().getDayOfMonth() - 1 : -1);
         categoryChart.setCategoryBlocks(FinanceSlices.byCategory(byCategory, color));
+        rowColor = color;
+        if (phoneStyle) {
+            categoryRing.setCategoryRing(FinanceSlices.byCategory(byCategory, color));
+            boolean any = !byCategory.isEmpty();
+            categoryRing.setVisible(any);
+            categoryBlock.setVisible(any);
+            categoryBlock.setManaged(any);
+        }
         refreshCategories(color, byCategory, expense, currency, i18n);
         refreshBudgets(finance, currency, i18n);
         refreshTransactions(finance, currency, i18n);
@@ -459,14 +552,15 @@ public final class FinanceScreen implements Screen {
 
         annualSummary.setText(i18n.t("finance.income") + " " + Formats.money(income, currency, i18n)
                 + "\n" + i18n.t("finance.expense") + " " + Formats.money(expense, currency, i18n)
-                + "\n" + i18n.t("finance.balance") + " " + signed(balance, currency, i18n));
+                + "\n" + i18n.t("finance.balanceYear") + " " + signed(balance, currency, i18n));
 
         if (income == 0L && expense == 0L) {
             // Without data the "best/worst month" calculation would pick January
             // just because all twelve balances are zero. Show a clear empty state.
             annualDetail.setText(i18n.t("finance.noAnnualTransactions"));
             annualChart.setMonthlyBars(List.of(), List.of());
-            annualPane.getChildren().addAll(annualSummary, annualDetail);
+            if (phoneStyle) annualPane.getChildren().add(block(annualSummary, annualDetail));
+            else annualPane.getChildren().addAll(annualSummary, annualDetail);
             return;
         }
 
@@ -498,7 +592,11 @@ public final class FinanceScreen implements Screen {
         ytdLabel.setMinWidth(0);
         ytdLabel.setMaxWidth(Double.MAX_VALUE);
 
-        annualPane.getChildren().addAll(annualSummary, annualDetail, annualChart, ytdLabel, table);
+        if (phoneStyle) {
+            annualPane.getChildren().addAll(block(annualSummary, annualDetail), block(annualChart, ytdLabel), block(table));
+        } else {
+            annualPane.getChildren().addAll(annualSummary, annualDetail, annualChart, ytdLabel, table);
+        }
     }
 
     private Node monthRow(YearMonth ym, long income, long expense, String currency, I18n i18n) {
@@ -577,7 +675,19 @@ public final class FinanceScreen implements Screen {
         if (budgets.isEmpty()) {
             Label none = new Label(i18n.t("finance.noBudgets"));
             none.getStyleClass().add("caption");
-            budgetBox.getChildren().add(none);
+            if (phoneStyle) {
+                Button set = new Button(i18n.t("finance.setBudgetShort"));
+                set.setId("finance-set-budget");
+                set.getStyleClass().add("finance-link");
+                set.setOnAction(event -> showBudget());
+                Region spacer = new Region();
+                HBox.setHgrow(spacer, Priority.ALWAYS);
+                HBox line = new HBox(8, none, spacer, set);
+                line.setAlignment(Pos.CENTER_LEFT);
+                budgetBox.getChildren().add(line);
+            } else {
+                budgetBox.getChildren().add(none);
+            }
             return;
         }
         for (Budget b : budgets) {
@@ -632,6 +742,16 @@ public final class FinanceScreen implements Screen {
         }
         for (Map.Entry<LocalDate, List<Transaction>> day : groupedByDay(list).entrySet()) {
             transactions.getChildren().add(dayHeader(day.getKey(), day.getValue(), currency, i18n));
+            if (phoneStyle) {
+                // On the phone a day's rows sit together in one card under its heading.
+                VBox card = new VBox();
+                card.getStyleClass().add("finance-day-card");
+                for (Transaction t : day.getValue()) card.getChildren().add(transactionRow(t, currency, i18n));
+                // JavaFX CSS has no :first-child: the first row is marked, so no line runs above it.
+                card.getChildren().get(0).getStyleClass().add("first");
+                transactions.getChildren().add(card);
+                continue;
+            }
             for (Transaction t : day.getValue()) {
                 transactions.getChildren().add(transactionRow(t, currency, i18n));
             }
@@ -727,6 +847,18 @@ public final class FinanceScreen implements Screen {
         if (t.isIncome()) amount.getStyleClass().add("money-in");
         else if (t.isExpense()) amount.getStyleClass().add("money-out");
 
+        if (phoneStyle) {
+            // The row's initial on a tile in its category's colour, as in the category chart.
+            int first = title.isEmpty() ? '?' : title.codePointAt(0);
+            Label initial = new Label(new String(Character.toChars(Character.toUpperCase(first))));
+            initial.getStyleClass().addAll("finance-initial",
+                    "category-" + Math.floorMod(rowColor.applyAsInt(t.category()), FinanceChart.CATEGORY_COLORS));
+            initial.setMinSize(34, 34);
+            initial.setPrefSize(34, 34);
+            initial.setMaxSize(34, 34);
+            initial.setAlignment(Pos.CENTER);
+            row.getChildren().add(initial);
+        }
         row.getChildren().addAll(text, spacer);
         if (!t.noteLink().isBlank()) {
             // The transaction has a note: a small mark, the menu opens it.

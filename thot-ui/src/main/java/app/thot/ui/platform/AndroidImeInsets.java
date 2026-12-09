@@ -35,6 +35,11 @@ public final class AndroidImeInsets {
 
     private AndroidImeInsets() {}
 
+    /** For tests: as if the keyboard had opened to this height (0: closed). */
+    public static void setKeyboardHeightForTest(double height) {
+        HEIGHT.set(Math.max(0, height));
+    }
+
     public static void install(Region root) {
         if (!Platform.isMobile() || poll != null) return;
         File file = new File(new File(System.getProperty("user.home", "."), "files"), INSET_FILE);

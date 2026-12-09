@@ -62,6 +62,7 @@ public class ThotApp extends Application {
         }
         Scene scene = new Scene(shell, width, height);
         app.thot.ui.platform.AndroidVisibility.install(scene);
+        app.thot.ui.platform.AndroidPowerSave.install();
         app.thot.ui.platform.AndroidShare.install(shell::canReceiveShare, shell::receiveShare);
         ThemeManager.apply(scene, settings);
         // No text shaper on Android: draw emoji sequences through the fonts'

@@ -1,0 +1,432 @@
+THOT - GUIDA ALL'ESECUZIONE
+Versione: 2.0.0
+Build verificata: Linux x86_64 (Fedora 44 Silverblue), 31/10/2026
+
+COSA E' STATO PRODOTTO
+----------------------
+1) AppImage per Linux x86_64:
+   dist/Thot-2.0.0-x86_64.AppImage
+   Contiene runtime Java 21, JavaFX 21.0.2 e tutte le librerie.
+   Non richiede Java installato. Icona aggiornata col nuovo logo, con
+   bordo nero rimosso e angoli arrotondati.
+
+2) Flatpak per desktop Linux:
+   dist/Thot-2.0.0.flatpak
+   Runtime org.freedesktop.Platform//26.08. Installazione con flatpak install --user.
+   Icona aggiornata col nuovo logo, con bordo nero rimosso e angoli
+   arrotondati.
+
+3) Android arm64-v8a, debug e release, piu' App Bundle per Play:
+   dist/Thot-2.0.0-debug.apk
+   dist/Thot-2.0.0-release.apk
+   dist/Thot-2.0.0-release.aab
+   Package thot.notes, versionCode 2, versionName 2.0.0,
+   minSdk 24, compileSdk/targetSdk 36.
+   La release e' firmata con il keystore di produzione Thot
+   (SHA-256: 3A:42:11:FC:11:43:42:59:E9:C0:20:50:85:68:BB:12:
+   9F:F5:9C:DC:3A:93:E7:54:38:B2:4E:C1:42:37:DF:D1).
+   L'AAB e' il file da caricare su Play Console come aggiornamento
+   della versione esistente (versionCode 2).
+
+4) Nuovo logo:
+   assets/thot-logo.png (1024x1024), usato per le icone launcher
+   Android (legacy e adaptive), per l'AppImage e per il Flatpak.
+   Il foreground adattivo Android usa il logo centrato all'82%; le
+   icone legacy mantengono il logo intero. Su desktop (AppImage e
+   Flatpak) il logo viene ritagliato per rimuovere il bordo nero e
+   poi arrotondato.
+
+5) Sorgenti e JAR dei moduli, per sviluppatori:
+   thot-core, thot-platform, thot-ui, thot-desktop, thot-mobile.
+   I JAR singoli non sono autonomi: usare Maven (vedi sotto).
+
+6) Interfaccia a pixel/voxel su Linux e Android: la chrome (barre,
+   bottoni, icone, menu, overlay, splash) e' in stile voxel; il testo
+   del documento resta in Inter / JetBrains Mono.
+
+7) Android edge-to-edge (targetSdk 36): il contenuto resta sotto la
+   status bar e sopra la gesture bar. L'area dietro le barre di sistema
+   e' sempre nera (#0A0A0A), sia in tema chiaro sia in tema scuro, con
+   icone di sistema chiare.
+
+8) Privacy e sicurezza: sezione Finanze nascondibile, PIN opzionale con
+   hash PBKDF2-HMAC-SHA256, blocco all'avvio, auto-lock per inattivita',
+   lock screen opaca e soppressione di anteprime, widget, overlay e
+   notifiche finanziarie.
+   Il PIN e' un blocco di accesso, NON cifra il vault: Markdown, CSV,
+   allegati e backup restano leggibili con un altro programma.
+   Su Android 9+ e' disponibile lo sblocco biometrico con il
+   BiometricPrompt di sistema, con il PIN sempre come fallback. La
+   biometria richiede un PIN configurato e viene disattivata se il PIN
+   viene rimosso; su desktop e API < 28 il toggle e' disabilitato.
+
+9) Nuovo vault guidato: "Crea un vault" apre una pagina di
+   configurazione con nome, posizione della cartella, anteprima del
+   percorso e creazione della cartella. La stessa pagina si apre da
+   Impostazioni -> "Nuovo vault", anche con un vault gia' aperto. Thot
+   rifiuta cartelle piene o vault esistenti senza modificare i file
+   presenti. La creazione reale e il rifiuto sono stati provati anche
+   sull'S25 Ultra, con tastiera su schermo e percorso digitato.
+
+COSA NON E' STATO PRODOTTO O VERIFICATO
+---------------------------------------
+Su questa macchina non e' possibile creare o firmare:
+- Windows e macOS con firma a pagamento: i pacchetti di scripts/package-cross.sh
+  non ce l'hanno, quindi SmartScreen e Gatekeeper avvisano al primo avvio
+- macOS: .dmg / .pkg / .app notarizzata (richiede macOS e Xcode, o un account Apple)
+- iOS/iPadOS: .ipa (richiede macOS, Xcode e firma Apple)
+
+Non sono stati verificati:
+- macOS: l'app e' costruita da Linux e controllata nella struttura, mai avviata su un Mac.
+- Windows: provato solo in macchina virtuale, senza la sincronizzazione.
+
+WINDOWS E MACOS, COSTRUITI DA LINUX
+-----------------------------------
+./scripts/package-cross.sh crea in dist/ Thot-<versione>-Setup.exe e
+-windows-x64.zip, -mac-apple-silicon.zip e -mac-intel.zip. Richiede podman: i
+compilatori girano nel container thot-cross. L'installer Windows non chiede i
+permessi di amministratore e la disinstallazione non tocca le note. Istruzioni per il
+primo avvio su Mac in scripts/cross/LEGGIMI-Mac.txt.
+
+LINUX X86_64 - APPIMAGE
+-----------------------
+Requisiti: Linux x86_64 e FUSE 2 per l'esecuzione diretta.
+Se FUSE non e' disponibile:
+  ./Thot-2.0.0-x86_64.AppImage --appimage-extract
+  ./squashfs-root/AppRun
+
+Esecuzione senza installare:
+  chmod +x Thot-2.0.0-x86_64.AppImage
+  ./Thot-2.0.0-x86_64.AppImage
+
+Installazione come comando (sostituisce una versione precedente):
+  sudo cp Thot-2.0.0-x86_64.AppImage /usr/local/bin/Thot
+  sudo chmod +x /usr/local/bin/Thot
+  Thot
+
+Dati e impostazioni:
+  ~/.config/thot                  (predefinito)
+  XDG_CONFIG_HOME viene rispettato
+  Per cambiare cartella:
+    THOT_JAVA_OPTS="-Dthot.data.dir=/percorso" \
+      ./Thot-2.0.0-x86_64.AppImage
+  Le opzioni JVM passano solo da THOT_JAVA_OPTS, non come argomenti
+  del programma.
+
+LINUX X86_64 - FLATPAK
+----------------------
+Installazione o aggiornamento del bundle locale:
+  flatpak install --user --reinstall -y Thot-2.0.0.flatpak
+  flatpak run app.thot.notes
+
+Il pacchetto usa il runtime org.freedesktop.Platform//26.08. I dati restano
+nel sandbox Flatpak; per un percorso esplicito si puo' usare:
+  flatpak run --env=THOT_JAVA_OPTS=-Dthot.data.dir=/percorso \
+    app.thot.notes
+
+ANDROID - APK / AAB ARM64
+-------------------------
+Requisiti: Android 7.0 (API 24) o successivo, CPU arm64-v8a.
+
+Installazione con ADB (USB debugging attivo):
+  adb install -r Thot-2.0.0-release.apk
+  # oppure, per il collaudo:
+  adb install -r Thot-2.0.0-debug.apk
+
+In alternativa copiare l'APK sul telefono e aprirlo, consentendo
+l'installazione da quella sorgente.
+
+Note:
+- debug e release hanno lo stesso package thot.notes ma firme diverse:
+  installare una sola variante alla volta. Per passare da una all'altra
+  disinstallare prima l'app.
+- La release e' firmata con il keystore di produzione ed e' adatta
+  alla distribuzione; l'AAB e' il formato richiesto da Play.
+- Thot non richiede il permesso INTERNET: non ci sono chiamate di rete.
+- Collaudo hardware eseguito il 28/10/2026 sull'S25 Ultra (SM-S938B,
+  Android 17): avvio, touch, IME, portrait 384 dp, landscape 832 dp,
+  barre di sistema nere, Note, Impostazioni, Nuovo vault, Finanze,
+  icona adattiva 82%, prompt biometrico, annullamento, fallback PIN e
+  sblocco con impronta digitale. Dettagli in RAPPORTO-ANDROID.md.
+- Collaudo del 31/10/2026 sullo stesso telefono, tastiera Samsung:
+  Invio a inizio/meta'/fine parola e nelle liste, barra formato che
+  non chiude la tastiera, nessun flicker all'apertura della tastiera,
+  menu copia/incolla nativo di Android, testo visibile sopra tastiera
+  e barra formato, emoji in Scrittura, Lettura, lista e ricerca,
+  cursore con la barra spaziatrice in entrambe le direzioni, tema
+  Sistema che segue giorno/notte senza chiudere l'app, niente
+  schermata nera all'apertura, riapertura immediata dal task manager
+  e nessun messaggio "Copiato" uscendo dall'app. Dettagli in
+  QA-CHECKLIST.md (sezione 13) ed EDITOR-INPUT.md (sezione 10).
+
+DAGLI SORGENTI (SVILUPPATORI)
+-----------------------------
+Requisiti: JDK 17+ e Maven 3.8.x.
+  export JAVA_HOME=/percorso/jdk-21
+  export PATH="$JAVA_HOME/bin:$PATH"
+  mvn -q -DskipTests install
+  mvn -q -pl thot-desktop javafx:run
+
+Test completi (Linux con display):
+  DISPLAY=:0 mvn test
+  # 115 test, tutti verdi.
+
+Ricreare l'AppImage:
+  JAVA_HOME=/percorso/jdk-21 ./scripts/package-appimage.sh
+
+Ricreare il Flatpak:
+  JAVA_HOME=/percorso/jdk-21 ./scripts/package-flatpak.sh
+
+Ricreare APK e AAB:
+  export GRAALVM_HOME=$HOME/graalvm-svm-java17-linux-gluon-22.1.0.1-Final
+  export ANDROID_SDK=$HOME/android-sdk
+  export ANDROID_NDK=$HOME/android-sdk/ndk/25.2.9519653
+  ./scripts/package-android.sh --release --bundle
+
+PRIVACY E SICUREZZA
+-------------------
+- Finanze: in Impostazioni -> Privacy e sicurezza si puo' nascondere la
+  sezione. La voce di navigazione, la CTA di nuova transazione e i
+  widget thot-finance spariscono; i CSV restano nel vault.
+- PIN: 4-12 cifre, salvato solo come hash PBKDF2-HMAC-SHA256 con salt
+  casuale e 210.000 iterazioni. Blocco all'avvio, manuale (Ctrl+L) o
+  dopo 1/5/15/30 minuti di inattivita'.
+- Lock screen opaca: la schermata attiva viene staccata dallo scene
+  graph; overlay e toast vengono chiusi e sospesi; il titolo torna a
+  "Thot".
+- Il PIN non cifra i file e non protegge i backup. Non esiste recupero
+  automatico del PIN: se dimenticato, si puo' rimuovere l'hash dal file
+  impostazioni.
+- Biometria Android: su Android 9+ si puo' attivare lo sblocco con
+  impronta o volto. Richiede un PIN configurato, il PIN resta sempre
+  disponibile e l'opzione si disattiva se il PIN viene rimosso. Su
+  desktop e API < 28 il toggle e' disabilitato.
+
+VERIFICA INTEGRITA'
+-------------------
+  cd dist
+  sha256sum -c SHA256SUMS.txt
+
+Il file SHA256SUMS.txt copre AppImage, Flatpak, APK debug, APK release,
+AAB release e questa guida.
+
+CI
+--
+La CI e' in .github/workflows/ (build.yml, android.yml, flatpak.yml).
+
+
+THOT - INSTALLATION AND RUN GUIDE
+Version: 2.0.0
+Verified build: Linux x86_64 (Fedora 44 Silverblue), 2026-10-31
+
+WHAT WAS BUILT
+--------------
+1) Linux x86_64 AppImage:
+   dist/Thot-2.0.0-x86_64.AppImage
+   It bundles Java 21, JavaFX 21.0.2 and every runtime library.
+   No system Java installation is required. New logo icon with the dark
+   border removed and rounded corners.
+
+2) Desktop Linux Flatpak:
+   dist/Thot-2.0.0.flatpak
+   Runtime org.freedesktop.Platform//26.08. Install with flatpak install --user.
+   New logo icon with the dark border removed and rounded corners.
+
+3) Android arm64-v8a debug and release APKs, plus the Play App Bundle:
+   dist/Thot-2.0.0-debug.apk
+   dist/Thot-2.0.0-release.apk
+   dist/Thot-2.0.0-release.aab
+   Package thot.notes, versionCode 2, versionName 2.0.0,
+   minSdk 24, compileSdk/targetSdk 36.
+   The release is signed with Thot's production keystore
+   (SHA-256: 3A:42:11:FC:11:43:42:59:E9:C0:20:50:85:68:BB:12:
+   9F:F5:9C:DC:3A:93:E7:54:38:B2:4E:C1:42:37:DF:D1).
+   The AAB is the file to upload to Play Console as the versionCode 2
+   update to the existing listing.
+
+4) New logo:
+   assets/thot-logo.png (1024x1024), used for the Android launcher
+   icons (legacy and adaptive), the AppImage and the Flatpak.
+   The Android adaptive foreground uses the logo centered at 82%; the
+   legacy icons keep the full-size logo. On desktop (AppImage and
+   Flatpak) the logo is cropped to remove the dark border and then
+   rendered with rounded corners.
+
+5) Sources and module JARs, for developers:
+   thot-core, thot-platform, thot-ui, thot-desktop, thot-mobile.
+   Individual JARs are not standalone: use Maven (see below).
+
+6) Pixel/voxel interface on Linux and Android: the chrome (bars,
+   buttons, icons, menus, overlays, splash) uses the voxel style;
+   document text stays in Inter / JetBrains Mono.
+
+7) Android edge-to-edge (targetSdk 36): content stays below the status
+   bar and above the gesture bar. The area behind the system bars is
+   always black (#0A0A0A), in both light and dark themes, with light
+   system icons.
+
+8) Privacy and security: a hideable Finance section, optional PIN
+   hashed with PBKDF2-HMAC-SHA256, startup lock, inactivity auto-lock,
+   an opaque lock screen and suppression of finance previews, widgets,
+   overlays and notifications.
+   The PIN is an ACCESS LOCK, it does NOT encrypt the vault: Markdown,
+   CSV, attachments and backups remain readable with another program.
+   Android 9+ also supports biometric unlock through the system
+   BiometricPrompt, with the PIN always available as a fallback.
+   Biometrics require a configured PIN and are disabled when the PIN is
+   removed; on desktop and API < 28 the toggle is disabled.
+
+9) Guided new vault: "Create a vault" opens a configuration page with
+   name, folder location, final-path preview and folder creation. The
+   same page opens from Settings -> "New vault", even while a vault is
+   already open. Thot rejects non-empty folders and existing vaults
+   without touching the files already there. Real creation and rejection
+   were also tested on the S25 Ultra with the on-screen keyboard and a
+   typed path.
+
+WHAT WAS NOT BUILT OR VERIFIED
+------------------------------
+This machine cannot create or sign:
+- Windows and macOS with a paid signature: the packages of scripts/package-cross.sh
+  have none, so SmartScreen and Gatekeeper warn on the first start
+- macOS: .dmg / .pkg / notarized .app (needs macOS and Xcode, or an Apple account)
+- iOS/iPadOS: .ipa (needs macOS, Xcode and an Apple signature)
+
+Not verified:
+- macOS: the app is built from Linux and checked for structure, never started on a Mac.
+- Windows: tried only in a virtual machine, without syncing.
+
+WINDOWS AND MACOS, BUILT FROM LINUX
+-----------------------------------
+./scripts/package-cross.sh makes Thot-<version>-Setup.exe and -windows-x64.zip,
+-mac-apple-silicon.zip and -mac-intel.zip in dist/. It needs podman: the compilers run
+in the thot-cross container. The Windows installer asks for no administrator rights and
+uninstalling leaves the notes alone. First-start steps for a Mac are in
+scripts/cross/LEGGIMI-Mac.txt.
+
+LINUX X86_64 - APPIMAGE
+-----------------------
+Requirements: Linux x86_64 and FUSE 2 for direct execution.
+If FUSE is unavailable:
+  ./Thot-2.0.0-x86_64.AppImage --appimage-extract
+  ./squashfs-root/AppRun
+
+Run without installing:
+  chmod +x Thot-2.0.0-x86_64.AppImage
+  ./Thot-2.0.0-x86_64.AppImage
+
+Install as a command (replaces any previous copy):
+  sudo cp Thot-2.0.0-x86_64.AppImage /usr/local/bin/Thot
+  sudo chmod +x /usr/local/bin/Thot
+  Thot
+
+Data and settings:
+  ~/.config/thot                  (default)
+  XDG_CONFIG_HOME is honoured
+  To use another folder:
+    THOT_JAVA_OPTS="-Dthot.data.dir=/path" \
+      ./Thot-2.0.0-x86_64.AppImage
+  JVM options go through THOT_JAVA_OPTS only, never as program
+  arguments.
+
+LINUX X86_64 - FLATPAK
+----------------------
+Install or update the local bundle:
+  flatpak install --user --reinstall -y Thot-2.0.0.flatpak
+  flatpak run app.thot.notes
+
+The bundle uses org.freedesktop.Platform//26.08. Data stays in the Flatpak
+sandbox; an explicit path can be passed with:
+  flatpak run --env=THOT_JAVA_OPTS=-Dthot.data.dir=/path \
+    app.thot.notes
+
+ANDROID - ARM64 APK / AAB
+-------------------------
+Requirements: Android 7.0 (API 24) or newer, arm64-v8a CPU.
+
+Install with ADB (USB debugging enabled):
+  adb install -r Thot-2.0.0-release.apk
+  # or, for testing:
+  adb install -r Thot-2.0.0-debug.apk
+
+Alternatively copy the APK to the phone and open it, allowing
+installation from that source.
+
+Notes:
+- debug and release use the same package thot.notes but different
+  signatures: install only one variant at a time. Uninstall the app
+  before switching between them.
+- Release is signed with the production keystore and is suitable for
+  distribution; the AAB is the format required by Play.
+- Thot does not request the INTERNET permission: there are no network
+  calls.
+- Hardware check performed on 2026-10-28 on the S25 Ultra (SM-S938B,
+  Android 17): launch, touch, IME, 384 dp portrait, 832 dp landscape,
+  black system bars, Notes, Settings, New vault, Finance, 82% adaptive
+  icon, biometric prompt, cancellation, PIN fallback and fingerprint
+  unlock. Details in RAPPORTO-ANDROID.md.
+- Check performed on 2026-10-31 on the same phone, Samsung keyboard:
+  Enter at the start/middle/end of a word and in lists, format bar
+  that keeps the keyboard open, no flicker when the keyboard opens,
+  native Android copy/paste toolbar, text visible above the keyboard
+  and format bar, emoji in Write, Read, note list and search,
+  space-bar cursor in both directions, System theme following
+  day/night without closing the app, no black screen on launch,
+  instant resume from the task manager and no "Copied" message when
+  leaving the app. Details in QA-CHECKLIST.md (section 13) and
+  EDITOR-INPUT.md (section 10).
+
+FROM SOURCE (DEVELOPERS)
+------------------------
+Requirements: JDK 17+ and Maven 3.8.x.
+  export JAVA_HOME=/path/to/jdk-21
+  export PATH="$JAVA_HOME/bin:$PATH"
+  mvn -q -DskipTests install
+  mvn -q -pl thot-desktop javafx:run
+
+Full tests (Linux with a display):
+  DISPLAY=:0 mvn test
+  # 115 tests, all green.
+
+Rebuild the AppImage:
+  JAVA_HOME=/path/to/jdk-21 ./scripts/package-appimage.sh
+
+Rebuild the Flatpak:
+  JAVA_HOME=/path/to/jdk-21 ./scripts/package-flatpak.sh
+
+Rebuild APK and AAB:
+  export GRAALVM_HOME=$HOME/graalvm-svm-java17-linux-gluon-22.1.0.1-Final
+  export ANDROID_SDK=$HOME/android-sdk
+  export ANDROID_NDK=$HOME/android-sdk/ndk/25.2.9519653
+  ./scripts/package-android.sh --release --bundle
+
+PRIVACY AND SECURITY
+--------------------
+- Finance: Settings -> Privacy and security can hide the section. The
+  navigation item, new-transaction CTA and thot-finance widgets
+  disappear; CSV files stay in the vault.
+- PIN: 4-12 digits, stored only as a PBKDF2-HMAC-SHA256 hash with a
+  random salt and 210,000 iterations. Lock at startup, manually
+  (Ctrl+L) or after 1/5/15/30 minutes of inactivity.
+- Opaque lock screen: the active screen is detached from the scene
+  graph; overlays and toasts are closed and suspended; the window title
+  returns to "Thot".
+- The PIN does not encrypt files or protect backups. There is no PIN
+  recovery: if forgotten, the hash can be removed from the settings
+  file.
+- Android biometrics: on Android 9+ fingerprint or face unlock can be
+  enabled. It requires a configured PIN, the PIN always remains
+  available and the option is disabled when the PIN is removed. On
+  desktop and API < 28 the toggle is disabled.
+
+INTEGRITY CHECK
+---------------
+  cd dist
+  sha256sum -c SHA256SUMS.txt
+
+SHA256SUMS.txt covers the AppImage, Flatpak, debug APK, release APK,
+release AAB and this guide.
+
+CI
+--
+CI lives in .github/workflows/ (build.yml, android.yml, flatpak.yml).

@@ -1,0 +1,62 @@
+app-id: app.thot.notes
+# Not the GNOME runtime: it would make people on other desktops download it for nothing.
+# This one holds GTK 3, which is all that JavaFX asks of the system.
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: thot
+
+# Local-first app with no online feature. Notes live on the user's disk, so we
+# grant home + removable media. Rendering needs DRI; the Desktop and OpenURI
+# portals let Thot open attachments with the host's default app. Network, BlueZ
+# and NetworkManager serve only sync between the user's own devices: the local
+# network, Bluetooth LE to reach a nearby phone, and joining its temporary Wi-Fi.
+finish-args:
+  - --share=ipc
+  # JavaFX's GTK backend renders through XWayland, so we need the X11 socket
+  # (which sets DISPLAY in the sandbox). --socket=fallback-x11 would NOT set
+  # DISPLAY when Wayland is available, breaking JavaFX ("Unable to open
+  # DISPLAY"). Wayland is kept for future/native Wayland support.
+  - --socket=x11
+  - --socket=wayland
+  - --device=dri
+  - --filesystem=home
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --talk-name=org.freedesktop.portal.Desktop
+  - --talk-name=org.freedesktop.portal.OpenURI
+  - --share=network
+  - --system-talk-name=org.bluez
+  - --system-talk-name=org.freedesktop.NetworkManager
+
+cleanup:
+  - /include
+  - '*.a'
+  - '*.la'
+
+# The Java side (jlink runtime, application JARs, JavaFX linux natives) is
+# prebuilt on the host by scripts/package-flatpak.sh and staged into a single
+# payload/ directory next to this manifest. The module only installs that
+# payload into /app; it does not download a JDK inside the sandbox.
+#
+# Note: a "type: dir" source copies the *contents* of the directory into the
+# build dir (it does not preserve the directory name), so we wrap everything in
+# payload/ and reference it as a single source. Sources are relative to this
+# file, so run flatpak-builder from the directory that contains both this
+# manifest and the staged payload/ tree.
+modules:
+  - name: thot
+    buildsystem: simple
+    build-commands:
+      - install -d /app/lib/thot
+      - cp -a runtime lib javafx /app/lib/thot/
+      - install -Dm755 thot.sh /app/bin/thot
+      - install -Dm644 app.thot.notes.desktop /app/share/applications/app.thot.notes.desktop
+      - install -Dm644 app.thot.notes.metainfo.xml /app/share/metainfo/app.thot.notes.metainfo.xml
+      - install -Dm644 icons/64x64/app.thot.notes.png /app/share/icons/hicolor/64x64/apps/app.thot.notes.png
+      - install -Dm644 icons/128x128/app.thot.notes.png /app/share/icons/hicolor/128x128/apps/app.thot.notes.png
+      - install -Dm644 icons/256x256/app.thot.notes.png /app/share/icons/hicolor/256x256/apps/app.thot.notes.png
+      - install -Dm644 icons/512x512/app.thot.notes.png /app/share/icons/hicolor/512x512/apps/app.thot.notes.png
+    sources:
+      - type: dir
+        path: payload

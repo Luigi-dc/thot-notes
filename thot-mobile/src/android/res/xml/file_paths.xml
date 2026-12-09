@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-path name="thot_documents" path="Documents/Thot" />
+    <!-- Vaults and exports can be anywhere in shared storage (all files access). -->
+    <external-path name="thot_storage" path="." />
+    <external-files-path name="thot_external_files" path="." />
+    <files-path name="thot_files" path="." />
+    <cache-path name="thot_cache" path="." />
+</paths>

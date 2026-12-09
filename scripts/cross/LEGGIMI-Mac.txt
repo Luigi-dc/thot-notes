@@ -1,0 +1,23 @@
+THOT PER MAC
+
+1. Scegli l'archivio giusto. Mac con chip Apple (M1, M2, M3, M4...): "mac-apple-silicon".
+   Mac con processore Intel: "mac-intel". Lo vedi in  > Informazioni su questo Mac.
+2. Estrai l'archivio con un doppio clic e sposta Thot in Applicazioni.
+3. Apri Thot. La prima volta macOS lo blocca, perché l'app non ha la firma a pagamento di
+   Apple: chiudi l'avviso e vai in Impostazioni di Sistema > Privacy e sicurezza. In fondo
+   compare un avviso su Thot: clicca "Apri comunque" e conferma. Serve una volta sola.
+
+Se macOS dice che l'app è danneggiata, apri Terminale e scrivi:
+   xattr -cr /Applications/Thot.app
+
+THOT FOR MAC
+
+1. Pick the right archive. Mac with Apple chip (M1, M2, M3, M4...): "mac-apple-silicon".
+   Intel Mac: "mac-intel". You can see it in  > About This Mac.
+2. Double-click the archive and move Thot to Applications.
+3. Open Thot. The first time macOS blocks it, because the app lacks Apple's paid signature:
+   close the warning and go to System Settings > Privacy & Security. Near the bottom there
+   is a notice about Thot: click "Open Anyway" and confirm. Only once.
+
+If macOS says the app is damaged, open Terminal and type:
+   xattr -cr /Applications/Thot.app

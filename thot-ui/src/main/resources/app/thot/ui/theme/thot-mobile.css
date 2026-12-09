@@ -1,0 +1,138 @@
+/*
+ * Android only (ThemeManager adds it after the base and style sheets).
+ *
+ * JavaFX on Android has no font fallback, so emoji in note content render as
+ * "no glyph" with Inter or JetBrains Mono. Content areas use Thot Text / Thot
+ * Mono instead: the same letters and metrics, with the Noto Emoji outlines
+ * added (scripts/build-emoji-fonts.py). Chrome keeps its own fonts.
+ */
+
+/* Read mode */
+.markdown-body,
+.markdown-body .label {
+    -fx-font-family: "Thot Text";
+}
+
+.markdown-body .md-read-code, .markdown-body .md-read-code-inline, .markdown-body .reader-code-block .text, .markdown-body .reader-code-language {
+    -fx-font-family: "Thot Mono";
+}
+
+/* Note list */
+.note-cell .note-title,
+.note-cell .note-snippet {
+    -fx-font-family: "Thot Text";
+}
+
+/* Text fields: renaming a note edits a title that may contain emoji. Thot
+   Text is Inter with the emoji added, so the lettering does not change. */
+.text-field {
+    -fx-font-family: "Thot Text";
+}
+
+/* Search results */
+.search-result .result-title,
+.search-result .result-snippet {
+    -fx-font-family: "Thot Text";
+}
+
+/* Chrome text can hold a note title with an emoji, which would show "no glyph"
+   in plain Inter. Mirrors the font lists in thot-style.css. */
+.button, .toggle-button, .section-title, .card-title, .editor-title, .sheet-title, .dialog-title, .info-tab, .badge, .tab, .menu-item .label, .tooltip .label, .vault-name, .sidebar-vault {
+    -fx-font-family: "Thot Text";
+}
+
+/* No font fallback on Android: an emoji in the title needs the emoji-carrying face. */
+.md-h1 {
+    -fx-font-family: "Thot Text";
+    -fx-font-weight: bold;
+}
+
+.page-title, .display-title, .notes-filter {
+    -fx-font-family: "Thot Text";
+}
+
+/* A finger leaves no focus worth marking: a ring would stay on the last button tapped. */
+.button:focused, .toggle-button:focused, .icon-button:focused, .nav-item:focused, .toggle-chip:focused {
+    -fx-border-color: -fx-border-subtle;
+}
+
+/* After a tap the button stays hovered and focused: on the bar that must not look like a lit style,
+   so only :active (the style is in effect) and :pressed show. */
+.format-bar .icon-button:hover:focused, .format-bar .icon-button:hover, .format-bar .icon-button:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+.format-bar .icon-button:hover .ui-icon, .format-bar .icon-button:focused .ui-icon {
+    -fx-background-color: -fx-text-secondary;
+}
+.format-bar .icon-button:pressed, .format-bar .icon-button:pressed:hover, .format-bar .icon-button:pressed:focused,
+.format-bar .icon-button:pressed:hover:focused {
+    -fx-background-color: -fx-bg-active;
+}
+.format-bar .icon-button:active, .format-bar .icon-button:active:hover, .format-bar .icon-button:active:focused,
+.format-bar .icon-button:active:hover:focused {
+    -fx-background-color: -fx-accent;
+    -fx-border-color: -fx-accent;
+}
+.format-bar .icon-button:active .ui-icon, .format-bar .icon-button:active:hover .ui-icon,
+.format-bar .icon-button:active:focused .ui-icon {
+    -fx-background-color: -fx-accent-contrast;
+}
+
+.nav-item:focused, .icon-button.subtle:focused {
+    -fx-border-color: transparent;
+}
+
+/* After a touch JavaFX leaves the last row hovered: only a pressed one shows. The row keeps its
+   folder veil (and the open note its stronger one), so nothing flashes on a tap. */
+.notes-list .list-cell:filled:hover, .notes-list .list-cell:filled:selected {
+    -fx-background-color: -fx-cell-veil;
+}
+.notes-list .list-cell.open-note:filled:hover, .notes-list .list-cell.open-note:filled:selected {
+    -fx-background-color: -fx-cell-open;
+}
+.tree-row:hover {
+    -fx-background-color: transparent;
+}
+
+/* No keyboard here: a tap leaves the row focused, and a ring would stay on it. */
+.notes-list .list-cell:filled:focused {
+    -fx-border-color: transparent transparent -fx-bg-app transparent;
+}
+.notes-list .list-cell.open-note:filled:focused {
+    -fx-border-color: -fx-open-line;
+}
+
+.tree-row:pressed {
+    -fx-background-color: -fx-bg-surface;
+}
+
+/* Touch scrolling: the bars are never dragged here, they only cover content. */
+.scroll-pane > .corner {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar:vertical {
+    -fx-pref-width: 0;
+    -fx-max-width: 0;
+    -fx-opacity: 0;
+}
+
+.scroll-bar:horizontal {
+    -fx-pref-height: 0;
+    -fx-max-height: 0;
+    -fx-opacity: 0;
+}
+
+/* Medium and SemiBold are Inter families of their own; Thot Text has only regular and bold,
+   so buttons keep the bold that thot-style.css asks of Inter SemiBold on desktop. */
+.button, .toggle-button {
+    -fx-font-weight: bold;
+}
+
+/* Thot Text has regular and bold only; where Inter asks for Medium or SemiBold the bold face
+   keeps the hierarchy. */
+.note-cell .note-title, .editor-title, .vault-name, .sidebar-vault, .search-result .result-title,
+.page-title, .display-title, .section-title, .card-title, .notes-filter {
+    -fx-font-weight: bold;
+}

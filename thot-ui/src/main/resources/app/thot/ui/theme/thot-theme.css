@@ -1,0 +1,2597 @@
+/*
+ * Thot — base design system: the structure of every component.
+ * Looked-up colour tokens (granite and sand values; thot-style.css restates them and
+ * restyles the components); every component consumes these tokens.
+ */
+
+.root {
+    -fx-bg-app: #15110F;
+    -fx-bg-surface: #1C1715;
+    -fx-bg-elevated: #241E1B;
+    -fx-bg-hover: #2C2522;
+    -fx-bg-active: #241E1B;
+    -fx-border-subtle: rgba(236, 227, 211, 0.07);
+    -fx-border-strong: rgba(236, 227, 211, 0.12);
+    -fx-text-primary: #ECE3D3;
+    -fx-text-secondary: #B3A794;
+    -fx-text-disabled: #6B6154;
+    -fx-selection-bg: #2C2522;
+    -fx-accent: #E3CFA6;
+    -fx-accent-contrast: #1A1411;
+    -fx-danger: #C98468;
+    -fx-warning: #D4B46E;
+    -fx-success: #93B48D;
+    -fx-overlay: rgba(10, 7, 5, 0.62);
+
+    -fx-background-color: -fx-bg-app;
+    -fx-font-family: "Inter", "Noto Emoji", "Segoe UI", "Helvetica Neue", sans-serif;
+    -fx-font-size: 14px;
+    -fx-text-fill: -fx-text-primary;
+    -fx-focus-color: -fx-border-strong;
+    -fx-faint-focus-color: transparent;
+    -fx-selection-bar: -fx-selection-bg;
+    -fx-selection-bar-non-focused: -fx-selection-bg;
+}
+
+.root.theme-light {
+    -fx-bg-app: #F5EFE4;
+    -fx-bg-surface: #ECE4D6;
+    -fx-bg-elevated: #E3D8C6;
+    -fx-bg-hover: #D9CCB6;
+    -fx-bg-active: #E3D8C6;
+    -fx-border-subtle: rgba(42, 29, 23, 0.08);
+    -fx-border-strong: rgba(42, 29, 23, 0.14);
+    -fx-text-primary: #2A1D17;
+    -fx-text-secondary: #5C4A3E;
+    -fx-text-disabled: #9A8B7A;
+    -fx-selection-bg: #D9CCB6;
+    -fx-accent: #2A1D17;
+    -fx-accent-contrast: #F5EFE4;
+    -fx-danger: #93402A;
+    -fx-warning: #7D5F18;
+    -fx-success: #4A7044;
+    -fx-overlay: rgba(42, 29, 23, 0.32);
+}
+
+/* ---------- Typography ---------- */
+
+.label {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-family: "Inter";
+}
+
+.display-title {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-letter-spacing: -0.6px;
+}
+
+.page-title {
+    -fx-font-size: 24px;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+}
+
+.section-title {
+    -fx-font-size: 15px;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+}
+
+.card-title {
+    -fx-font-size: 14px;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+}
+
+.body-text {
+    -fx-font-size: 14px;
+}
+
+.secondary {
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.caption {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.micro {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.mono {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 12.5px;
+}
+
+.strong {
+    -fx-font-weight: bold;
+}
+
+.danger-text {
+    -fx-text-fill: -fx-danger;
+}
+
+.warning-text {
+    -fx-text-fill: -fx-warning;
+}
+
+.success-text {
+    -fx-text-fill: -fx-success;
+}
+
+/* ---------- Layout ---------- */
+
+.app-root {
+    -fx-background-color: -fx-bg-app;
+}
+
+.app-bar {
+    -fx-background-color: -fx-bg-app;
+    -fx-border-color: transparent transparent -fx-border-subtle transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 0 8px;
+    -fx-min-height: 56px;
+    -fx-pref-height: 56px;
+}
+
+.content-pane {
+    -fx-background-color: -fx-bg-app;
+}
+
+.content-pane.surface {
+    -fx-background-color: -fx-bg-surface;
+}
+
+.page {
+    -fx-padding: 20px 20px 32px 20px;
+}
+
+.editor-column {
+    -fx-max-width: 720px;
+    -fx-padding: 20px 24px 96px 24px;
+}
+
+.divider {
+    -fx-background-color: -fx-border-subtle;
+}
+
+.vdivider {
+    -fx-background-color: -fx-border-subtle;
+}
+
+.nav-rail {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: transparent -fx-border-subtle transparent transparent;
+    -fx-border-width: 0 1px 0 0;
+    -fx-padding: 12px 6px;
+    -fx-spacing: 6px;
+    -fx-alignment: top-center;
+    -fx-min-width: 64px;
+    -fx-pref-width: 64px;
+}
+
+.bottom-nav {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 4px 2px 8px 2px;
+    -fx-alignment: center;
+}
+
+.bottom-nav .nav-item {
+    -fx-min-width: 56px;
+    -fx-pref-width: 64px;
+    -fx-max-width: 88px;
+    -fx-min-height: 52px;
+    -fx-pref-height: 52px;
+    -fx-background-color: transparent;
+    -fx-background-radius: 8px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-padding: 4px 6px;
+    -fx-content-display: top;
+    -fx-graphic-text-gap: 3px;
+    -fx-font-size: 10.5px;
+    -fx-font-family: "Inter Medium";
+    -fx-font-weight: normal;
+}
+
+.bottom-nav .nav-item:hover {
+    -fx-background-color: -fx-bg-hover;
+}
+
+.bottom-nav .nav-item:selected, .bottom-nav .nav-item.active {
+    -fx-text-fill: -fx-text-primary;
+    -fx-background-color: -fx-bg-active;
+}
+
+.bottom-nav .nav-item .ui-icon {
+    -fx-background-color: -fx-text-secondary;
+}
+
+.bottom-nav .nav-item:selected .ui-icon, .bottom-nav .nav-item.active .ui-icon {
+    -fx-background-color: -fx-text-primary;
+}
+
+.info-panel {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: transparent transparent transparent -fx-border-subtle;
+    -fx-border-width: 0 0 0 1px;
+    -fx-min-width: 280px;
+    -fx-pref-width: 320px;
+    -fx-max-width: 360px;
+}
+
+/* ---------- Buttons ---------- */
+
+.button, .toggle-button {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-cursor: hand;
+    /* No -fx-focus-traversable here: buttons are focusable by default, and a
+       stylesheet value would override setFocusTraversable(false) in code. On
+       Android a format-bar button taking focus closes the keyboard. */
+}
+
+.button {
+    -fx-min-height: 44px;
+    -fx-padding: 10px 16px;
+}
+
+.button-primary {
+    -fx-background-color: -fx-text-primary;
+    -fx-text-fill: -fx-accent-contrast;
+    -fx-border-color: transparent;
+}
+
+.button-primary:hover {
+    -fx-background-color: derive(-fx-text-primary, -8%);
+}
+
+.button-primary:pressed {
+    -fx-background-color: derive(-fx-text-primary, -16%);
+}
+
+.button-secondary {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-text-fill: -fx-text-primary;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+}
+
+.button-secondary:hover {
+    -fx-background-color: -fx-bg-hover;
+    -fx-border-color: -fx-border-strong;
+}
+
+.button-flat {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-border-color: transparent;
+    -fx-padding: 10px 12px;
+}
+
+.button-flat:hover {
+    -fx-background-color: -fx-bg-hover;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.button-danger {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-danger;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+}
+
+.button-danger:hover {
+    -fx-background-color: -fx-bg-hover;
+    -fx-border-color: -fx-danger;
+}
+
+.icon-button {
+    -fx-min-width: 44px;
+    -fx-min-height: 44px;
+    -fx-pref-width: 44px;
+    -fx-pref-height: 44px;
+    -fx-padding: 11px;
+    -fx-background-color: transparent;
+    -fx-background-radius: 8px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-cursor: hand;
+}
+
+.icon-button:hover {
+    -fx-background-color: -fx-bg-hover;
+}
+
+.icon-button:pressed {
+    -fx-background-color: -fx-bg-active;
+}
+
+.icon-button .ui-icon {
+    -fx-background-color: -fx-text-secondary;
+}
+
+.icon-button:hover .ui-icon {
+    -fx-background-color: -fx-text-primary;
+}
+
+.icon-button:focused, .button:focused, .toggle-button:focused, .nav-item:focused {
+    -fx-border-color: -fx-text-primary;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+}
+
+.icon-button.subtle {
+    -fx-min-width: 44px;
+    -fx-min-height: 44px;
+    -fx-pref-width: 44px;
+    -fx-pref-height: 44px;
+    -fx-padding: 11px;
+    -fx-background-radius: 6px;
+}
+
+/* The one action a view is for. */
+.icon-button.icon-button-primary {
+    -fx-background-color: -fx-text-primary;
+}
+
+.icon-button.icon-button-primary:hover {
+    -fx-background-color: derive(-fx-text-primary, -8%);
+}
+
+.icon-button.icon-button-primary:pressed {
+    -fx-background-color: derive(-fx-text-primary, -16%);
+}
+
+.icon-button.icon-button-primary .ui-icon, .icon-button.icon-button-primary:hover .ui-icon {
+    -fx-background-color: -fx-accent-contrast;
+}
+
+/* An action that removes something. */
+.icon-button.icon-button-danger .ui-icon, .icon-button.icon-button-danger:hover .ui-icon {
+    -fx-background-color: -fx-danger;
+}
+
+.toggle-chip {
+    -fx-background-color: transparent;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-padding: 9px 14px;
+    -fx-font-size: 12.5px;
+    -fx-min-height: 44px;
+    -fx-cursor: hand;
+}
+
+.toggle-chip:selected, .toggle-chip.active {
+    -fx-background-color: -fx-text-primary;
+    -fx-text-fill: -fx-accent-contrast;
+    -fx-border-color: -fx-text-primary;
+}
+
+.toggle-chip:hover {
+    -fx-border-color: -fx-border-strong;
+}
+
+/* ---------- Segmented control ---------- */
+
+.segmented-control {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-border-radius: 7px;
+    -fx-background-radius: 7px;
+    -fx-padding: 2px;
+    -fx-spacing: 2px;
+}
+
+.segmented-control .toggle-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 12px;
+    -fx-padding: 8px 12px;
+    -fx-min-height: 44px;
+    -fx-background-radius: 5px;
+    -fx-border-width: 0;
+}
+
+.segmented-control .toggle-button:hover {
+    -fx-text-fill: -fx-text-primary;
+}
+
+.segmented-control .toggle-button:selected {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-text-fill: -fx-text-primary;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-border-radius: 5px;
+}
+
+.segmented-control .toggle-button:focused {
+    -fx-border-color: -fx-text-primary;
+    -fx-border-width: 1px;
+}
+
+/* ---------- Inputs ---------- */
+
+.text-field, .text-area, .combo-box, .choice-box, .spinner {
+    -fx-font-family: "Inter";
+    -fx-font-size: 14px;
+    -fx-background-color: -fx-bg-elevated;
+    -fx-text-fill: -fx-text-primary;
+    -fx-prompt-text-fill: -fx-text-disabled;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-border-radius: 7px;
+    -fx-background-radius: 7px;
+    -fx-padding: 10px 12px;
+    -fx-highlight-fill: -fx-selection-bg;
+    -fx-highlight-text-fill: -fx-text-primary;
+}
+
+.text-field {
+    -fx-min-height: 44px;
+}
+
+.text-field:focused, .text-area:focused, .combo-box:focused, .choice-box:focused {
+    -fx-border-color: -fx-text-primary;
+}
+
+.search-field {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle;
+    -fx-min-height: 44px;
+    -fx-padding: 10px 14px;
+    -fx-background-radius: 8px;
+}
+
+.search-field:focused {
+    -fx-border-color: -fx-border-strong;
+}
+
+.text-area .content {
+    -fx-background-color: transparent;
+}
+
+.text-area {
+    -fx-padding: 2px;
+}
+
+.text-area .scroll-pane, .text-area .scroll-pane .viewport {
+    -fx-background-color: transparent;
+}
+
+.text-area .scroll-pane .content {
+    -fx-padding: 8px;
+}
+
+.combo-box .list-cell, .choice-box .label {
+    -fx-text-fill: -fx-text-primary;
+    -fx-background-color: transparent;
+}
+
+.combo-box-popup .list-view, .context-menu {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-padding: 4px;
+}
+
+.combo-box-popup .list-cell, .menu-item {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-primary;
+    -fx-padding: 10px 12px;
+    -fx-background-radius: 5px;
+    -fx-min-height: 44px;
+}
+
+.combo-box-popup .list-cell:hover, .menu-item:focused {
+    -fx-background-color: -fx-bg-hover;
+}
+
+.menu-item .label {
+    -fx-text-fill: -fx-text-primary;
+}
+
+.check-box {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 13px;
+    -fx-min-height: 44px;
+    -fx-padding: 10px 4px;
+}
+
+.check-box .box {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-strong;
+    -fx-border-width: 1px;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-min-width: 18px;
+    -fx-min-height: 18px;
+    -fx-pref-width: 18px;
+    -fx-pref-height: 18px;
+}
+
+.check-box:selected .box {
+    -fx-background-color: -fx-text-primary;
+    -fx-border-color: -fx-text-primary;
+}
+
+.check-box:selected .mark {
+    -fx-background-color: -fx-accent-contrast;
+}
+
+.check-box:focused .box {
+    -fx-border-color: -fx-text-primary;
+}
+
+.slider .track {
+    -fx-background-color: -fx-border-subtle;
+    -fx-pref-height: 3px;
+}
+
+.slider .thumb {
+    -fx-background-color: -fx-text-primary;
+    -fx-pref-width: 18px;
+    -fx-pref-height: 18px;
+}
+
+.slider:focused .thumb {
+    -fx-border-color: -fx-bg-app;
+    -fx-border-width: 2px;
+}
+
+.progress-indicator {
+    -fx-progress-color: -fx-text-secondary;
+}
+
+.scroll-bar:vertical, .scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .track {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: -fx-border-subtle;
+    -fx-background-radius: 6px;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: -fx-border-strong;
+}
+
+.scroll-bar .increment-button, .scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow {
+    -fx-shape: " ";
+    -fx-padding: 0;
+}
+
+.tooltip {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-text-fill: -fx-text-primary;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-padding: 7px 10px;
+    -fx-font-size: 12px;
+}
+
+/* ---------- Lists ---------- */
+
+.list-view, .tree-view {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.list-view .viewport, .tree-view .viewport {
+    -fx-background-color: transparent;
+}
+
+.list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-primary;
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+}
+
+.list-cell:empty {
+    -fx-background-color: transparent;
+}
+
+.list-cell:filled:hover {
+    -fx-background-color: -fx-bg-hover;
+    -fx-background-radius: 8px;
+}
+
+.list-cell:filled:selected {
+    -fx-background-color: -fx-bg-active;
+    -fx-background-radius: 8px;
+}
+
+.list-cell:filled:focused {
+    -fx-border-color: -fx-border-strong;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+}
+
+.note-cell {
+    -fx-padding: 12px 14px;
+    -fx-spacing: 6px;
+}
+
+.note-cell .note-title {
+    -fx-font-size: 14.5px;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+}
+
+.note-cell .note-snippet {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.note-cell .note-meta {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-disabled;
+}
+
+.tree-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-primary;
+    -fx-padding: 8px 10px;
+    -fx-min-height: 44px;
+}
+
+.tree-cell:hover {
+    -fx-background-color: -fx-bg-hover;
+    -fx-background-radius: 6px;
+}
+
+.tree-cell:selected {
+    -fx-background-color: -fx-bg-active;
+    -fx-background-radius: 6px;
+}
+
+.tree-cell .tree-disclosure-node {
+    -fx-padding: 4px 8px 4px 2px;
+}
+
+.tree-cell .arrow {
+    -fx-background-color: -fx-text-secondary;
+}
+
+/* ---------- Editor ---------- */
+
+.markdown-editor {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 8px 24px 96px 24px;
+    -fx-font-family: "Inter";
+    -fx-font-size: 16px;
+    -fx-highlight-fill: -fx-selection-bg;
+    -fx-highlight-text-fill: -fx-text-primary;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.markdown-editor:focused {
+    -fx-border-color: transparent;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.markdown-editor-host .text-area,
+.markdown-editor-host .text-area:focused {
+    -fx-border-color: transparent;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.markdown-editor-scroll,
+.markdown-editor-scroll:focused {
+    -fx-border-color: transparent;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.markdown-editor .text {
+    -fx-fill: -fx-text-primary;
+}
+
+.markdown-editor .paragraph-box {
+    -fx-padding: 3px 0 3px 0;
+}
+
+.markdown-editor .paragraph-box:has-caret {
+    -fx-background-color: transparent;
+}
+
+.markdown-editor .caret {
+    -fx-stroke: -fx-text-primary;
+    -fx-stroke-width: 1.5px;
+}
+
+.markdown-editor .selection {
+    -fx-fill: -fx-selection-bg;
+}
+
+.markdown-editor .line-highlight {
+    -fx-background-color: transparent;
+}
+
+.md-h1, .md-h2, .md-h3, .md-h4 {
+    -fx-font-weight: bold;
+    -fx-fill: -fx-text-primary;
+}
+
+/* JavaFX only picks bold or regular by weight, so Medium is its own family. */
+.md-h1 {
+    -fx-font-family: "Noto Serif Medium";
+    -fx-font-weight: normal;
+    -fx-font-size: 1.85em;
+}
+.md-h2 { -fx-font-size: 1.48em; }
+.md-h3 { -fx-font-size: 1.22em; }
+.md-h4 { -fx-font-size: 1.08em; }
+
+.md-bold { -fx-font-weight: bold; }
+.md-italic { -fx-font-style: italic; }
+.md-strike { -fx-strikethrough: true; }
+.md-marker { -fx-fill: -fx-text-disabled; }
+.md-code {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 0.88em;
+    -fx-fill: -fx-text-primary;
+}
+.md-link, .md-wikilink {
+    -fx-fill: -fx-text-primary;
+    -fx-underline: true;
+}
+.md-tag {
+    -fx-fill: -fx-text-secondary;
+    -fx-font-size: 0.92em;
+}
+.md-quote {
+    -fx-fill: -fx-text-secondary;
+    -fx-font-style: italic;
+}
+/* The "- [ ] " source bytes keep their normal advance; only the paint is
+   hidden, so the floating checkbox can sit exactly on top of them. The
+   descendant selector is required: `.markdown-editor .text` is more specific
+   than a bare class and would otherwise win the `-fx-fill` cascade. */
+/* Writing drawn as reading: a marker away from the lines being written takes no room at all. */
+.markdown-editor .md-hidden,
+.markdown-editor .md-hidden.md-h1, .markdown-editor .md-hidden.md-h2, .markdown-editor .md-hidden.md-h3,
+.markdown-editor .md-hidden.md-h4, .markdown-editor .md-hidden.md-h5, .markdown-editor .md-hidden.md-h6,
+.cell-area .md-hidden {
+    -fx-font-size: 0.01px;
+    -fx-fill: transparent;
+    /* Even a hundredth of a pixel would be drawn as a dot. */
+    -fx-opacity: 0;
+}
+
+/* A list's marker keeps its room, under read mode's dot drawn over it. */
+.markdown-editor .md-bullet { -fx-fill: transparent; }
+/* A list item in the live mode, its dot or box drawn beside it: read mode's room between items. */
+.markdown-editor .mark-paragraph { -fx-padding: 2 0 2 0; }
+.markdown-editor .editor-quote-bar { -fx-background-color: -fx-border-strong; }
+.editor-bullet { -fx-fill: -fx-text-secondary; }
+
+/* Read mode's bar for a quote, whose ">" is hidden. */
+.markdown-editor .quote-paragraph {
+    -fx-border-color: transparent transparent transparent -fx-border-strong;
+    -fx-border-width: 0 0 0 2px;
+    -fx-padding: 0 0 0 14px;
+}
+
+.markdown-editor.live .md-quote { -fx-font-style: normal; }
+
+/* A callout written in, as read mode's box: one paragraph per line, touching, with a bar of the type's colour. */
+.markdown-editor .callout-paragraph {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: transparent transparent transparent -fx-cat-0;
+    -fx-border-width: 0 0 0 3px;
+    -fx-padding: 0 12px 0 38px;
+}
+.markdown-editor .callout-paragraph.callout-kind-0 { -fx-border-color: transparent transparent transparent -fx-cat-0; }
+.markdown-editor .callout-paragraph.callout-kind-1 { -fx-border-color: transparent transparent transparent -fx-cat-1; }
+.markdown-editor .callout-paragraph.callout-kind-2 { -fx-border-color: transparent transparent transparent -fx-cat-2; }
+.markdown-editor .callout-paragraph.callout-kind-3 { -fx-border-color: transparent transparent transparent -fx-cat-3; }
+.markdown-editor .callout-paragraph.callout-kind-4 { -fx-border-color: transparent transparent transparent -fx-cat-4; }
+.markdown-editor .callout-paragraph.callout-kind-5 { -fx-border-color: transparent transparent transparent -fx-cat-5; }
+/* The first line's bar, room and icon are its graphic's (which stands left of the text): the text has none. */
+.markdown-editor .callout-paragraph.callout-first {
+    -fx-border-width: 0;
+    -fx-padding: 10px 12px 0 0;
+    /* An empty title has no letter to make the line tall: room for the placeholder. */
+    -fx-min-height: 31px;
+    -fx-background-radius: 0 8px 0 0;
+    -fx-border-radius: 0 8px 0 0;
+}
+.markdown-editor .callout-paragraph.callout-last {
+    -fx-padding: 0 12px 10px 38px;
+    -fx-background-radius: 0 0 8px 8px;
+    -fx-border-radius: 0 0 8px 8px;
+}
+.markdown-editor .callout-paragraph.callout-first.callout-last {
+    -fx-padding: 10px 12px 10px 0;
+    -fx-background-radius: 0 8px 8px 0;
+    -fx-border-radius: 0 8px 8px 0;
+}
+/* A list item in a callout: its graphic draws the bar and surface beside the text, as the header's does. */
+.markdown-editor .callout-paragraph.callout-marked { -fx-border-width: 0; -fx-padding: 0 12px 0 0; }
+.markdown-editor .callout-paragraph.callout-marked.callout-last {
+    -fx-padding: 0 12px 10px 0;
+    -fx-background-radius: 0 8px 8px 0;
+    -fx-border-radius: 0 8px 8px 0;
+}
+.markdown-editor .callout-mark-graphic { -fx-background-color: -fx-bg-surface; -fx-border-width: 0 0 0 3px; }
+.markdown-editor .callout-mark-graphic.callout-last { -fx-background-radius: 0 0 0 8px; -fx-border-radius: 0 0 0 8px; }
+.markdown-editor .callout-mark-graphic.callout-kind-0 { -fx-border-color: transparent transparent transparent -fx-cat-0; }
+.markdown-editor .callout-mark-graphic.callout-kind-1 { -fx-border-color: transparent transparent transparent -fx-cat-1; }
+.markdown-editor .callout-mark-graphic.callout-kind-2 { -fx-border-color: transparent transparent transparent -fx-cat-2; }
+.markdown-editor .callout-mark-graphic.callout-kind-3 { -fx-border-color: transparent transparent transparent -fx-cat-3; }
+.markdown-editor .callout-mark-graphic.callout-kind-4 { -fx-border-color: transparent transparent transparent -fx-cat-4; }
+.markdown-editor .callout-mark-graphic.callout-kind-5 { -fx-border-color: transparent transparent transparent -fx-cat-5; }
+
+.markdown-editor .md-callout-title { -fx-font-size: 13px; -fx-font-weight: bold; }
+.markdown-editor .callout-placeholder { -fx-text-fill: -fx-text-muted; -fx-font-size: 13px; -fx-font-weight: normal; }
+.markdown-editor .callout-header-graphic {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-width: 0 0 0 3px;
+    -fx-background-radius: 8px 0 0 0;
+    -fx-border-radius: 8px 0 0 0;
+}
+.markdown-editor .callout-header-graphic.callout-single { -fx-background-radius: 8px 0 0 8px; -fx-border-radius: 8px 0 0 8px; }
+.markdown-editor .callout-header-graphic .ui-icon { -fx-background-color: -fx-text-secondary; }
+.markdown-editor .callout-header-graphic.callout-kind-0 { -fx-border-color: transparent transparent transparent -fx-cat-0; }
+.markdown-editor .callout-header-graphic.callout-kind-0 .ui-icon { -fx-background-color: -fx-cat-0; }
+.markdown-editor .callout-header-graphic.callout-kind-1 { -fx-border-color: transparent transparent transparent -fx-cat-1; }
+.markdown-editor .callout-header-graphic.callout-kind-1 .ui-icon { -fx-background-color: -fx-cat-1; }
+.markdown-editor .callout-header-graphic.callout-kind-2 { -fx-border-color: transparent transparent transparent -fx-cat-2; }
+.markdown-editor .callout-header-graphic.callout-kind-2 .ui-icon { -fx-background-color: -fx-cat-2; }
+.markdown-editor .callout-header-graphic.callout-kind-3 { -fx-border-color: transparent transparent transparent -fx-cat-3; }
+.markdown-editor .callout-header-graphic.callout-kind-3 .ui-icon { -fx-background-color: -fx-cat-3; }
+.markdown-editor .callout-header-graphic.callout-kind-4 { -fx-border-color: transparent transparent transparent -fx-cat-4; }
+.markdown-editor .callout-header-graphic.callout-kind-4 .ui-icon { -fx-background-color: -fx-cat-4; }
+.markdown-editor .callout-header-graphic.callout-kind-5 { -fx-border-color: transparent transparent transparent -fx-cat-5; }
+.markdown-editor .callout-header-graphic.callout-kind-5 .ui-icon { -fx-background-color: -fx-cat-5; }
+
+/* A code block written in: a box of the reader's code card surface, one paragraph per line, touching.
+   A paragraph's classes are on its text, which a graphic stands beside: the opening fence line's
+   strip is its graphic's (the fence's own text is hidden), and the closing one takes no room. */
+.markdown-editor .code-paragraph {
+    -fx-background-color: -fx-bg-surface;
+    -fx-padding: 0 12px 0 14px;
+    -fx-line-spacing: 0;
+}
+.markdown-editor .code-paragraph.code-first {
+    /* The strip's height is padding: the hidden text is one pixel, and a graphic counts for nothing in the line's height. */
+    -fx-padding: 0 0 29px 0;
+    -fx-background-radius: 0 8px 0 0;
+}
+.markdown-editor .code-paragraph.code-last {
+    -fx-padding: 0 12px 10px 14px;
+    -fx-background-radius: 0 0 8px 8px;
+}
+.markdown-editor .code-paragraph.code-fence-close {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+}
+.markdown-editor .code-header-graphic {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 8px 0 0 0;
+}
+.markdown-editor .code-copy {
+    -fx-min-width: 30px; -fx-min-height: 30px; -fx-pref-width: 30px; -fx-pref-height: 30px;
+    -fx-max-width: 30px; -fx-max-height: 30px; -fx-padding: 0;
+}
+.markdown-editor .code-language {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 10.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+/* The front matter, held under a thin row: its own first line is hidden, the strip is the paragraph's padding. */
+.markdown-editor .properties-paragraph { -fx-padding: 0 0 25px 0; }
+.markdown-editor .properties-row-graphic {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 8px;
+}
+.markdown-editor .properties-row-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-padding: 0 0 0 10px;
+}
+
+/* An island: read mode's drawing of an image, a table, code or a callout over its hidden Markdown. */
+/* A list item's hidden opening ends in a letter as tall as the text, where the caret rests. */
+.markdown-editor .md-hidden-edge { -fx-fill: transparent; }
+.markdown-editor .md-island { -fx-font-size: 0.01px; -fx-fill: transparent; -fx-opacity: 0; }
+.markdown-editor .island-paragraph .paragraph-text { -fx-line-spacing: 0; }
+.markdown-editor .editor-island { -fx-padding: 4px 0 4px 0; }
+/* A horizontal rule a tap selected: Delete takes it away. */
+.markdown-editor .editor-island.drawn-selected {
+    -fx-border-color: -fx-accent;
+    -fx-border-width: 1px;
+    -fx-border-radius: 6px;
+}
+
+/* Read mode's room above a heading and before a list's dot. */
+.markdown-editor .heading-paragraph { -fx-padding: 14px 0 2px 0; }
+.markdown-editor .list-paragraph { -fx-padding: 0 0 0 20px; }
+
+/* The empty line between two paragraphs, away from the caret: read mode's spacing. */
+/* An empty line is as tall as its font; as a paragraph's class this outlives the restyling. */
+.markdown-editor .blank-paragraph .text { -fx-font-size: 6px; }
+
+.md-task-marker,
+.markdown-editor .md-task-marker {
+    -fx-fill: transparent;
+    /* In a proportional font "x" is wider than a space: ticking a task would
+       push its text, and the checkbox laid over the marker, to the right. */
+    -fx-font-family: "JetBrains Mono";
+}
+.md-math {
+    -fx-font-family: "JetBrains Mono";
+    -fx-fill: -fx-text-primary;
+}
+
+/* The task overlay must stay completely background-free. A background fill
+   (even a transparent one) makes a Region pickable over its whole bounds, which
+   swallows clicks meant for the text area below. Only the checkbox children
+   should ever receive mouse events. */
+.task-overlay {
+    -fx-padding: 0;
+}
+
+.markdown-editor .task-paragraph {
+    /* A little breathing room so the small checkbox never touches the rows
+       above and below, without inflating task lines as much as body text. */
+    -fx-padding: 2 0 2 0;
+}
+
+.markdown-editor .md-composing {
+    -fx-underline: true;
+}
+}
+
+.task-checkbox {
+    -fx-alignment: center;
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+}
+
+/* Highlight only the small visual box, never a large rounded block that would
+   look like it overlaps the surrounding text. */
+.task-checkbox:hover {
+    -fx-background-color: transparent;
+}
+
+.task-checkbox:hover .task-box {
+    -fx-border-color: -fx-text-primary;
+}
+
+.task-box {
+    -fx-min-width: 14px;
+    -fx-min-height: 14px;
+    -fx-pref-width: 14px;
+    -fx-pref-height: 14px;
+    -fx-max-width: 14px;
+    -fx-max-height: 14px;
+    -fx-border-color: -fx-text-secondary;
+    -fx-border-width: 1.25px;
+    -fx-border-radius: 3px;
+    -fx-background-radius: 3px;
+    -fx-background-color: transparent;
+}
+
+.task-box.checked {
+    -fx-background-color: -fx-text-primary;
+    -fx-border-color: -fx-text-primary;
+}
+
+.task-check {
+    -fx-background-color: -fx-accent-contrast;
+}
+
+.format-bar {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 2px 4px;
+}
+
+.format-bar-scroll {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.format-bar-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.format-bar .icon-button {
+    -fx-min-width: 44px;
+    -fx-min-height: 44px;
+    -fx-pref-width: 44px;
+    -fx-pref-height: 44px;
+}
+
+.editor-title {
+    -fx-font-size: 14px;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+    -fx-text-fill: -fx-text-primary;
+    -fx-padding: 0 4px;
+}
+
+.status-bar {
+    -fx-background-color: -fx-bg-app;
+    -fx-border-color: -fx-border-subtle transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 4px 12px;
+    -fx-min-height: 30px;
+}
+
+.status-bar .label {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-disabled;
+}
+
+/* ---------- Reader ---------- */
+
+.reader-scroll, .reader-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.reader-surface {
+    -fx-background-color: transparent;
+}
+
+.markdown-body {
+    -fx-font-family: "Inter";
+    -fx-font-size: 16px;
+    -fx-line-spacing: 3px;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.md-text {
+    -fx-fill: -fx-text-primary;
+}
+
+.md-text { -fx-fill: -fx-text-primary; -fx-font-size: 16px; }
+.md-read-h1 { -fx-font-size: 30px; -fx-font-weight: bold; -fx-fill: -fx-text-primary; }
+.md-read-h2 { -fx-font-size: 23px; -fx-font-weight: bold; -fx-fill: -fx-text-primary; }
+.md-read-h3 { -fx-font-size: 18px;
+    -fx-font-weight: bold; -fx-fill: -fx-text-primary; }
+.md-read-h4 { -fx-font-size: 16px;
+    -fx-font-weight: bold; -fx-fill: -fx-text-primary; }
+.md-read-bold { -fx-font-weight: bold; -fx-fill: -fx-text-primary; }
+.md-read-italic { -fx-font-style: italic; -fx-fill: -fx-text-primary; }
+.md-read-code {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 13.5px;
+    -fx-fill: -fx-text-primary;
+    -fx-background-color: -fx-bg-elevated;
+}
+.md-read-link {
+    -fx-fill: -fx-text-primary;
+    -fx-underline: true;
+}
+.md-read-tag {
+    -fx-fill: -fx-text-secondary;
+    -fx-font-size: 13px;
+}
+.md-read-strike { -fx-strikethrough: true; }
+
+.reader-paragraph {
+    -fx-line-spacing: 5px;
+}
+
+.reader-heading {
+    -fx-padding: 20px 0 4px 0;
+}
+
+.reader-code-block {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-padding: 14px 16px;
+    -fx-spacing: 10px;
+}
+
+.reader-code-block .text {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 12.5px;
+    -fx-fill: -fx-text-primary;
+}
+
+.reader-code-header {
+    -fx-spacing: 8px;
+    -fx-alignment: center-left;
+}
+
+.reader-code-language {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 10.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.reader-quote {
+    -fx-border-color: transparent transparent transparent -fx-border-strong;
+    -fx-border-width: 0 0 0 2px;
+    -fx-padding: 4px 0 4px 14px;
+    -fx-spacing: 6px;
+}
+
+.callout {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-padding: 12px 14px;
+    -fx-spacing: 8px;
+}
+
+.callout-header {
+    -fx-spacing: 8px;
+    -fx-alignment: center-left;
+    -fx-cursor: hand;
+}
+
+.callout-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.callout .ui-icon {
+    -fx-background-color: -fx-text-secondary;
+}
+
+.callout-body {
+    -fx-spacing: 6px;
+    -fx-padding: 2px 0 0 22px;
+}
+
+.reader-table {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 1px;
+}
+
+.reader-table .table-cell {
+    -fx-padding: 7px 10px;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 0 1px 1px 0;
+    -fx-font-size: 13px;
+}
+
+.reader-table .table-header {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-font-weight: bold;
+}
+
+.reader-task {
+    -fx-min-width: 26px;
+    -fx-min-height: 26px;
+    -fx-pref-width: 26px;
+    -fx-pref-height: 26px;
+    -fx-padding: 0;
+}
+
+.reader-task .task-box {
+    -fx-min-width: 14px;
+    -fx-min-height: 14px;
+    -fx-pref-width: 14px;
+    -fx-pref-height: 14px;
+    -fx-max-width: 14px;
+    -fx-max-height: 14px;
+}
+
+.reader-list {
+    -fx-spacing: 4px;
+    -fx-padding: 2px 0 2px 20px;
+}
+
+.reader-list-item {
+    -fx-spacing: 4px;
+}
+
+.reader-list-marker {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 14px;
+    -fx-min-width: 18px;
+}
+
+.reader-embed {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 7px;
+    -fx-border-radius: 7px;
+    -fx-padding: 8px 10px;
+    -fx-spacing: 6px;
+    -fx-cursor: hand;
+}
+
+.reader-embed:hover {
+    -fx-border-color: -fx-border-strong;
+}
+
+.reader-image {
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+
+.reader-missing {
+    -fx-text-fill: -fx-text-disabled;
+    -fx-font-style: italic;
+    -fx-font-size: 13px;
+}
+
+.footnotes {
+    -fx-border-color: -fx-border-subtle transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 14px 0 0 0;
+    -fx-spacing: 6px;
+}
+
+/* ---------- Sidebar / notes ---------- */
+
+.vault-name {
+    -fx-font-size: 13px;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.vault-path {
+    -fx-font-size: 10.5px;
+    -fx-text-fill: -fx-text-disabled;
+}
+
+.empty-state {
+    -fx-alignment: center;
+    -fx-spacing: 10px;
+    -fx-padding: 48px 28px;
+}
+
+.empty-state .empty-icon {
+    -fx-background-color: -fx-text-disabled;
+}
+
+.empty-state .empty-title {
+    -fx-font-size: 16px;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.empty-state .empty-body {
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-text-alignment: center;
+    -fx-wrap-text: true;
+    -fx-max-width: 300px;
+}
+
+.section-label {
+    -fx-font-size: 11px;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+    -fx-text-fill: -fx-text-disabled;
+    -fx-padding: 14px 16px 6px 16px;
+}
+
+/* ---------- Search ---------- */
+
+.search-result {
+    -fx-padding: 14px 16px;
+    -fx-spacing: 5px;
+}
+
+.search-result .result-title {
+    -fx-font-size: 14px;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+}
+
+.search-result .result-snippet {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.search-result .result-path {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-disabled;
+}
+
+/* ---------- Information panel ---------- */
+
+.info-header {
+    -fx-padding: 16px 16px 8px 16px;
+    -fx-spacing: 8px;
+}
+
+.info-tabs {
+    -fx-padding: 0 12px 10px 12px;
+    -fx-spacing: 4px;
+}
+
+.info-tab {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 12px;
+    -fx-padding: 8px 10px;
+    -fx-min-height: 44px;
+    -fx-background-radius: 6px;
+    -fx-cursor: hand;
+}
+
+.info-tab:hover {
+    -fx-background-color: -fx-bg-hover;
+}
+
+.info-tab.active {
+    -fx-background-color: -fx-bg-active;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.info-content {
+    -fx-padding: 0 12px 16px 12px;
+    -fx-spacing: 4px;
+}
+
+.info-row {
+    -fx-padding: 10px 8px;
+    -fx-min-height: 44px;
+    -fx-spacing: 6px;
+    -fx-background-radius: 6px;
+    -fx-cursor: hand;
+}
+
+.info-row:hover {
+    -fx-background-color: -fx-bg-hover;
+}
+
+.backlink-card {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 7px;
+    -fx-border-radius: 7px;
+    -fx-padding: 10px;
+    -fx-spacing: 4px;
+    -fx-cursor: hand;
+}
+
+.backlink-card:hover {
+    -fx-border-color: -fx-border-strong;
+}
+
+.backlink-source {
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+}
+
+.backlink-excerpt {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.unlinked-badge {
+    -fx-font-size: 9.5px;
+    -fx-text-fill: -fx-text-disabled;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-border-radius: 999px;
+    -fx-padding: 2px 7px;
+}
+
+.property-row {
+    -fx-padding: 8px 6px;
+    -fx-spacing: 8px;
+    -fx-alignment: center-left;
+}
+
+.property-key {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.property-value {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.tag-pill {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-padding: 7px 10px;
+    -fx-min-height: 44px;
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-cursor: hand;
+}
+
+.tag-pill:hover {
+    -fx-border-color: -fx-border-strong;
+    -fx-text-fill: -fx-text-primary;
+}
+
+/* ---------- Graph ---------- */
+
+.graph-surface {
+    -fx-background-color: -fx-bg-app;
+}
+
+.graph-canvas {
+    -fx-background-color: -fx-bg-app;
+}
+
+.graph-overlay {
+    -fx-background-color: -fx-bg-app;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-padding: 8px;
+    -fx-spacing: 6px;
+}
+
+.graph-hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-disabled;
+    -fx-padding: 6px 10px;
+}
+
+/* ---------- Settings ---------- */
+
+.settings-page {
+    -fx-spacing: 6px;
+    -fx-padding: 20px 20px 64px 20px;
+}
+
+.settings-card {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-padding: 16px;
+    -fx-spacing: 12px;
+}
+
+.settings-card-title {
+    -fx-font-size: 14px;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+}
+
+.settings-card-body {
+    -fx-spacing: 14px;
+}
+
+.settings-row {
+    -fx-spacing: 12px;
+    -fx-alignment: center-left;
+}
+
+.settings-row .settings-label {
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.settings-row .settings-hint {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.settings-value {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.kbd {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-padding: 2px 6px;
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 10px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+/* ---------- Welcome ---------- */
+
+.welcome-root {
+    -fx-background-color: -fx-bg-app;
+}
+
+.welcome-card {
+    -fx-max-width: 440px;
+    -fx-padding: 32px;
+    -fx-spacing: 16px;
+}
+
+.welcome-mark {
+    -fx-min-width: 52px;
+    -fx-min-height: 52px;
+    -fx-pref-width: 52px;
+    -fx-pref-height: 52px;
+    -fx-background-color: -fx-text-primary;
+    -fx-background-radius: 12px;
+    -fx-alignment: center;
+}
+
+.welcome-mark .label {
+    -fx-text-fill: -fx-accent-contrast;
+    -fx-font-size: 25px;
+    -fx-font-weight: bold;
+}
+
+.welcome-body {
+    -fx-font-size: 14px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-wrap-text: true;
+}
+
+.welcome-subtitle {
+    -fx-font-size: 15px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.welcome-actions {
+    -fx-spacing: 8px;
+}
+
+.recent-row {
+    -fx-padding: 10px 8px;
+    -fx-spacing: 10px;
+    -fx-alignment: center-left;
+    -fx-background-radius: 6px;
+    -fx-cursor: hand;
+}
+
+.recent-row:hover {
+    -fx-background-color: -fx-bg-hover;
+}
+
+.recent-path {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-disabled;
+}
+
+/* ---------- New vault ---------- */
+
+.new-vault-card {
+    -fx-max-width: 560px;
+    -fx-spacing: 18px;
+}
+
+.new-vault-holder {
+    -fx-padding: 24px 16px;
+}
+
+.new-vault-header {
+    -fx-spacing: 8px;
+    -fx-alignment: top-left;
+}
+
+.new-vault-subtitle {
+    -fx-font-size: 13.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.new-vault-label {
+    -fx-font-size: 12px;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.new-vault-hint {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.new-vault-location-row {
+    -fx-spacing: 8px;
+    -fx-alignment: center-left;
+}
+
+.new-vault-preview {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-padding: 12px 14px;
+    -fx-spacing: 10px;
+    -fx-alignment: top-left;
+}
+
+.new-vault-preview-icon {
+    -fx-background-color: -fx-text-secondary;
+}
+
+.new-vault-preview-title {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-disabled;
+}
+
+.new-vault-path {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.new-vault-state {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.new-vault-state-ok {
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.new-vault-state-error {
+    -fx-text-fill: -fx-danger;
+}
+
+.new-vault-error {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-danger;
+}
+
+.new-vault-actions {
+    -fx-spacing: 8px;
+}
+
+.bp-phone .new-vault-holder {
+    -fx-padding: 12px 10px 20px 10px;
+}
+
+.bp-phone .new-vault-card {
+    -fx-padding: 22px 18px;
+}
+
+/* ---------- Overlays, sheets, dialogs ---------- */
+
+.modal-backdrop {
+    -fx-background-color: -fx-overlay;
+}
+
+.sheet {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-padding: 8px;
+    -fx-spacing: 2px;
+    -fx-effect: none;
+}
+
+.bottom-sheet {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px 0 0 0;
+    -fx-background-radius: 14px 14px 0 0;
+    -fx-border-radius: 14px 14px 0 0;
+    -fx-padding: 8px 8px 16px 8px;
+    -fx-spacing: 2px;
+}
+
+.sheet-grabber {
+    -fx-background-color: -fx-border-strong;
+    -fx-min-height: 4px;
+    -fx-max-height: 4px;
+    -fx-min-width: 36px;
+    -fx-max-width: 36px;
+    -fx-background-radius: 4px;
+}
+
+.sheet-title {
+    -fx-font-size: 15px;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+    -fx-padding: 12px 14px 8px 14px;
+}
+
+.sheet-item {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 12px 14px;
+    -fx-spacing: 12px;
+    -fx-alignment: center-left;
+    -fx-min-height: 48px;
+    -fx-background-radius: 7px;
+    -fx-cursor: hand;
+}
+
+.sheet-item:hover {
+    -fx-background-color: -fx-bg-hover;
+}
+
+.sheet-item .label {
+    -fx-font-size: 14px;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.sheet-item .ui-icon {
+    -fx-background-color: -fx-text-secondary;
+}
+
+.sheet-item.danger .label {
+    -fx-text-fill: -fx-danger;
+}
+
+.sheet-item.danger .ui-icon {
+    -fx-background-color: -fx-danger;
+}
+
+.dialog {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-padding: 20px;
+    -fx-spacing: 14px;
+    -fx-max-width: 420px;
+}
+
+.dialog-title {
+    -fx-font-size: 17px;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+}
+
+.dialog-body {
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.dialog-actions {
+    -fx-spacing: 8px;
+    -fx-alignment: center-right;
+    -fx-padding: 4px 0 0 0;
+}
+
+.toast {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-padding: 10px 14px;
+    -fx-spacing: 8px;
+    -fx-alignment: center-left;
+}
+
+.toast .label {
+    -fx-font-size: 12.5px;
+}
+
+.toast.error {
+    -fx-border-color: -fx-danger;
+}
+
+.toast.error .label {
+    -fx-text-fill: -fx-danger;
+}
+
+.toast.info {
+    -fx-border-color: -fx-border-strong;
+}
+
+.banner {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-warning transparent -fx-border-subtle transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 10px 14px;
+    -fx-spacing: 10px;
+    -fx-alignment: center-left;
+}
+
+.banner .label {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: -fx-warning;
+}
+
+/* ---------- Command palette ---------- */
+
+.palette {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-padding: 8px;
+    -fx-spacing: 4px;
+    -fx-max-width: 560px;
+    -fx-pref-width: 560px;
+}
+
+.palette-input {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -fx-border-subtle transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-font-size: 16px;
+    -fx-padding: 12px 10px;
+}
+
+.palette-input:focused {
+    -fx-border-color: transparent transparent -fx-border-strong transparent;
+}
+
+.palette-list {
+    -fx-max-height: 360px;
+}
+
+.palette-row {
+    -fx-padding: 10px 12px;
+    -fx-spacing: 10px;
+    -fx-alignment: center-left;
+    -fx-background-radius: 6px;
+    -fx-cursor: hand;
+}
+
+.palette-row:hover, .palette-row.selected {
+    -fx-background-color: -fx-bg-hover;
+}
+
+.palette-row .label {
+    -fx-font-size: 13px;
+}
+
+.palette-hint {
+    -fx-font-size: 10.5px;
+    -fx-text-fill: -fx-text-disabled;
+    -fx-padding: 8px 12px 2px 12px;
+}
+
+/* ---------- Misc ---------- */
+
+.badge {
+    -fx-background-color: -fx-bg-active;
+    -fx-background-radius: 999px;
+    -fx-padding: 2px 8px;
+    -fx-font-size: 10.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.badge.count {
+    -fx-font-family: "JetBrains Mono";
+}
+
+.selection-handle {
+    -fx-background-color: -fx-border-strong;
+}
+
+.spinner {
+    -fx-background-color: -fx-bg-elevated;
+}
+
+.spinner .text-field {
+    -fx-border-color: transparent;
+    -fx-background-color: transparent;
+}
+
+.scroll-pane {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+.scroll-pane:focused {
+    -fx-border-color: transparent;
+}
+
+.list-view:focused, .tree-view:focused {
+    -fx-border-color: transparent;
+}
+
+.context-menu .separator {
+    -fx-padding: 2px 0;
+}
+
+.context-menu .separator .line {
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px 0 0 0;
+}
+
+.menu-item:focused .label {
+    -fx-text-fill: -fx-text-primary;
+}
+
+.tool-bar {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.separator .line {
+    -fx-border-color: -fx-border-subtle;
+}
+
+.info-empty {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-wrap-text: true;
+    -fx-padding: 10px 8px;
+}
+
+.about-mark {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.welcome-recents {
+    -fx-spacing: 2px;
+}
+
+.welcome-recents .section-label {
+    -fx-padding: 12px 0 4px 0;
+}
+
+/* ---------- Icon colour contract ---------- */
+/* FontIcon defaults to black; every surface declares its intended colour. */
+.ui-icon {
+    -fx-background-color: -fx-text-secondary;
+}
+
+.button .ui-icon, .button-secondary .ui-icon, .button-flat .ui-icon, .toggle-button .ui-icon {
+    -fx-background-color: -fx-text-primary;
+}
+
+.button-primary .ui-icon {
+    -fx-background-color: -fx-accent-contrast;
+}
+
+.button-danger .ui-icon {
+    -fx-background-color: -fx-danger;
+}
+
+.danger-text .ui-icon {
+    -fx-background-color: -fx-danger;
+}
+
+/* ---------- Desktop rail navigation ---------- */
+.nav-rail .nav-item {
+    -fx-min-width: 46px;
+    -fx-pref-width: 46px;
+    -fx-max-width: 46px;
+    -fx-min-height: 46px;
+    -fx-pref-height: 46px;
+    -fx-background-color: transparent;
+    -fx-background-radius: 10px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-padding: 12px;
+    -fx-content-display: graphic-only;
+    -fx-graphic-text-gap: 0;
+    -fx-font-family: "Inter Medium";
+    -fx-font-weight: normal;
+}
+
+.nav-rail .nav-item:hover {
+    -fx-background-color: -fx-bg-hover;
+}
+
+.nav-rail .nav-item.active, .nav-rail .nav-item:selected {
+    -fx-background-color: -fx-bg-active;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.nav-rail .nav-item .ui-icon {
+    -fx-background-color: -fx-text-secondary;
+}
+
+.nav-rail .nav-item.active .ui-icon, .nav-rail .nav-item:selected .ui-icon {
+    -fx-background-color: -fx-text-primary;
+}
+
+.nav-rail .nav-item-primary {
+    -fx-background-color: -fx-text-primary;
+    -fx-text-fill: -fx-accent-contrast;
+}
+
+.nav-rail .nav-item-primary:hover {
+    -fx-background-color: derive(-fx-text-primary, -8%);
+}
+
+.nav-rail .nav-item-primary .ui-icon {
+    -fx-background-color: -fx-accent-contrast;
+}
+
+.nav-rail .nav-item-primary.active .ui-icon {
+    -fx-background-color: -fx-accent-contrast;
+}
+
+/* ---------- Lists that must wrap on phones ---------- */
+.notes-list .list-cell {
+    -fx-padding: 2px 6px 2px 2px;
+}
+
+.note-cell-wrapper {
+    -fx-padding: 0;
+}
+
+.search-result {
+    -fx-padding: 10px 12px;
+    -fx-background-radius: 8px;
+}
+
+.notes-list .list-cell .label {
+    -fx-text-overrun: clip;
+}
+
+/* ---------- Markdown editor extras ---------- */
+.md-h5, .md-h6 {
+    -fx-font-weight: bold;
+    -fx-fill: -fx-text-primary;
+}
+
+.md-h5 { -fx-font-size: 1.0em; }
+.md-h6 { -fx-font-size: 0.95em; -fx-fill: -fx-text-secondary; }
+
+.md-frontmatter {
+    -fx-fill: -fx-text-secondary;
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 0.88em;
+}
+
+/* ---------- Reader refinements ---------- */
+.md-read-h5 { -fx-font-size: 14.5px;
+    -fx-font-weight: bold; -fx-fill: -fx-text-primary; }
+.md-read-h6 { -fx-font-size: 13.5px;
+    -fx-font-weight: bold; -fx-fill: -fx-text-secondary; }
+
+.md-read-code-inline {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 12.5px;
+    -fx-text-fill: -fx-text-primary;
+    -fx-background-color: -fx-bg-elevated;
+    -fx-background-radius: 4px;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-border-radius: 4px;
+    -fx-padding: 1px 5px;
+}
+
+.reader-code-scroll, .reader-code-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.reader-code-flow {
+    -fx-padding: 0;
+}
+
+.reader-code-scroll .scroll-bar:horizontal {
+    -fx-pref-height: 8px;
+}
+
+.reader-image-wrap {
+    -fx-spacing: 4px;
+    -fx-padding: 4px 0 6px 0;
+}
+
+.reader-attachment {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 7px;
+    -fx-border-radius: 7px;
+    -fx-padding: 7px 10px;
+    -fx-spacing: 8px;
+    -fx-cursor: hand;
+}
+
+.reader-attachment:hover {
+    -fx-border-color: -fx-border-strong;
+}
+
+.reader-embed-body {
+    -fx-padding: 0;
+}
+
+.reader-embed-body .markdown-body,
+.reader-embed-body .reader-paragraph {
+    -fx-font-size: 14px;
+}
+
+/* ---------- Information panel ---------- */
+.info-panel.embedded {
+    -fx-min-width: 0;
+    -fx-pref-width: -1;
+    -fx-max-width: Infinity;
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+}
+
+.info-tabs {
+    -fx-padding: 0 10px 8px 10px;
+    -fx-spacing: 3px;
+}
+
+.info-tab {
+    -fx-font-size: 11.5px;
+    -fx-padding: 7px 4px;
+    -fx-min-height: 44px;
+}
+
+.info-tab:selected, .info-tab.active {
+    -fx-background-color: -fx-bg-active;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.info-tab:selected:hover {
+    -fx-background-color: -fx-bg-active;
+}
+
+.info-content-host {
+    -fx-background-color: transparent;
+}
+
+.info-scroll, .info-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.info-scroll {
+    -fx-padding: 0;
+}
+
+.info-scroll .scroll-bar:vertical {
+    -fx-pref-width: 8px;
+}
+
+/* ---------- Graph tooltip ---------- */
+.graph-node-tooltip {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-strong;
+    -fx-border-width: 1px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-padding: 6px 9px;
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-primary;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 10, 0, 0, 3);
+}
+
+/* ---------- Settings responsive bits ---------- */
+.settings-inline {
+    -fx-padding: 2px 0 0 0;
+}
+
+.settings-page {
+    -fx-padding: 20px 20px 64px 20px;
+}
+
+/* ---------- Sheets scrolling ---------- */
+.sheet-scroll, .sheet-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.sheet-scroll {
+    -fx-padding: 0;
+}
+
+.sheet-scroll .scroll-bar:vertical {
+    -fx-pref-width: 8px;
+}
+
+/* ---------- Fine tuning from visual QA ---------- */
+.reader-body-host {
+    -fx-background-color: transparent;
+    -fx-alignment: top-center;
+}
+
+.reader-body-host > .markdown-body {
+    -fx-background-color: transparent;
+}
+
+.settings-label {
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.settings-hint {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.settings-row-holder {
+    -fx-fill-width: true;
+}
+
+/* Horizontal tag strips stay swipeable without showing a desktop scrollbar. */
+.chip-scroll .scroll-bar:horizontal,
+.chip-scroll .scroll-bar:vertical {
+    -fx-opacity: 0;
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+    -fx-max-width: 0;
+    -fx-max-height: 0;
+}
+
+.chip-scroll, .chip-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+/* ---------- Fullscreen image viewer ---------- */
+.fullscreen-layer {
+    -fx-background-color: -fx-bg-app;
+}
+
+.image-viewer {
+    -fx-background-color: -fx-viewer-bg;
+}
+
+.theme-light .image-viewer {
+    -fx-background-color: -fx-viewer-bg;
+}
+
+.image-viewer-toolbar {
+    -fx-background-color: -fx-viewer-bar;
+    -fx-border-color: transparent transparent -fx-viewer-line transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-spacing: 2px;
+}
+
+.image-viewer-toolbar .label {
+    -fx-text-fill: -fx-viewer-text;
+}
+
+.image-title {
+    -fx-font-size: 13px;
+    -fx-padding: 0 10px;
+    -fx-text-overrun: center-ellipsis;
+}
+
+.image-zoom-label {
+    -fx-font-size: 11.5px;
+    -fx-min-width: 48px;
+    -fx-alignment: center;
+    -fx-text-fill: -fx-viewer-text-dim;
+}
+
+.image-viewer-scroll,
+.image-viewer-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.image-viewer-canvas {
+    -fx-background-color: transparent;
+}
+
+.image-viewer-image {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 18, 0.1, 0, 4);
+}
+
+.image-viewer-footer {
+    -fx-background-color: -fx-viewer-bar;
+    -fx-border-color: -fx-viewer-line transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+}
+
+.image-viewer-footer .image-caption {
+    -fx-text-fill: -fx-viewer-text-dim;
+    -fx-font-size: 12.5px;
+}
+
+.image-viewer-footer .button {
+    -fx-text-fill: -fx-viewer-text;
+    -fx-border-color: -fx-viewer-line;
+}
+
+.reader-image-wrap {
+    -fx-alignment: center-left;
+}
+
+.reader-image-wrap.image-align-center {
+    -fx-alignment: center;
+}
+
+.reader-image-wrap.image-align-right {
+    -fx-alignment: center-right;
+}
+
+/* The splash screen is styled by the voxel chrome layer (thot-pixel.css). */
+
+/* ---------- Finanze ---------- */
+
+.finance-annual-scroll, .finance-annual-scroll > .viewport,
+.finance-monthly-scroll, .finance-monthly-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.finance-annual-scroll, .finance-monthly-scroll {
+    -fx-padding: 0;
+}
+
+.finance-card {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+}
+
+.finance-card .caption {
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.finance-amount {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 14px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.amount-keypad-value {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 30px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -fx-text-primary;
+    -fx-padding: 12px 4px;
+}
+
+.finance-day-header {
+    -fx-padding: 12px 4px 3px 4px;
+    -fx-border-color: transparent transparent -fx-border-subtle transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.finance-day-header .label {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+}
+
+.finance-row {
+    -fx-padding: 8px 4px;
+    -fx-min-height: 44px;
+}
+
+.finance-row .caption {
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.finance-widget {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-padding: 10px;
+}
+
+.finance-widget-title {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+}
+
+.finance-widget-value {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 13px;
+}
+
+/* ---------- Access lock ---------- */
+
+.lock-host,
+.lock-screen {
+    -fx-background-color: -fx-bg-app;
+}
+
+.lock-card {
+    -fx-background-color: transparent;
+    -fx-padding: 28px 24px 24px 24px;
+}
+
+.lock-title {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+    -fx-font-size: 20px;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.lock-prompt {
+    -fx-font-size: 14px;
+    -fx-text-fill: -fx-text-muted;
+}
+
+.lock-error {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-danger;
+}
+
+.lock-disclaimer {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.finance-widget-protected .finance-widget-title {
+    -fx-text-fill: -fx-text-secondary;
+}
+
+/* ---------- Finance <-> note link ---------- */
+
+.finance-note-mark {
+    -fx-opacity: 0.7;
+}
+
+.finance-row-highlight {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-background-radius: 6px;
+}
+
+.finance-link-banner {
+    -fx-spacing: 10px;
+}
+
+/* ---------- The table panel ---------- */
+.table-panel {
+    -fx-background-color: -fx-bg-app;
+}
+
+.panel-card {
+    -fx-background-color: -fx-bg-app;
+    -fx-border-color: -fx-border-strong;
+    -fx-border-width: 1px;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+}
+
+.table-panel-top {
+    -fx-padding: 10px 12px 6px 12px;
+}
+
+.table-panel-commands {
+    -fx-padding: 0 0 6px 0;
+}
+
+.table-panel-bar-scroll, .table-panel-bar-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.table-command {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-text-fill: -fx-text-primary;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-graphic-text-gap: 6px;
+    -fx-padding: 0 12px 0 10px;
+}
+
+.table-command:hover {
+    -fx-background-color: -fx-bg-hover;
+}
+
+.table-command:disabled {
+    -fx-opacity: 0.4;
+}
+
+.table-strike-button {
+    -fx-strikethrough: true;
+    -fx-font-weight: bold;
+}
+
+.table-panel-scroll, .table-panel-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.table-panel-scroll {
+    -fx-padding: 0 8px 8px 8px;
+}
+
+.table-panel-grid {
+    -fx-background-color: -fx-border-strong;
+    -fx-padding: 1px;
+    -fx-hgap: 1px;
+    -fx-vgap: 1px;
+}
+
+.table-panel-bottom {
+    -fx-padding: 6px 12px 12px 12px;
+}
+
+.cell-editor {
+    -fx-background-color: -fx-bg-surface;
+    -fx-min-height: 44px;
+}
+
+.cell-editor.cell-header {
+    -fx-background-color: -fx-bg-elevated;
+}
+
+.cell-editor.cell-header .text {
+    -fx-font-weight: bold;
+}
+
+.cell-area {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 4px 6px 4px 6px;
+    -fx-font-family: "Inter";
+    -fx-font-size: 15px;
+    -fx-highlight-fill: -fx-selection-bg;
+    -fx-highlight-text-fill: -fx-text-primary;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.cell-area:focused {
+    -fx-border-color: -fx-text-secondary;
+    -fx-border-width: 1px;
+}
+
+.cell-area .text {
+    -fx-fill: -fx-text-primary;
+}
+
+.cell-area .caret {
+    -fx-stroke: -fx-text-primary;
+    -fx-stroke-width: 1.5px;
+}
+
+.cell-area .selection {
+    -fx-fill: -fx-selection-bg;
+}
+
+.cell-area .line-highlight {
+    -fx-background-color: transparent;
+}
+
+.cell-align-left { -fx-text-alignment: left; }
+.cell-align-center { -fx-text-alignment: center; }
+.cell-align-right { -fx-text-alignment: right; }
+
+.table-danger-button .ui-icon { -fx-background-color: -fx-danger; }
+.table-danger-button { -fx-border-color: -fx-border-subtle; -fx-border-width: 1px; }

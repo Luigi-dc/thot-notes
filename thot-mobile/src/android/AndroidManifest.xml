@@ -1,0 +1,93 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!--
+  Custom Android manifest for the GluonFX build (thot-mobile).
+
+  The application package and label are Thot's own. The activity classes must
+  stay in GluonFX's com.gluonhq.helloandroid package: the bundled native
+  launcher calls Java_com_gluonhq_helloandroid_MainActivity_* and looks up
+  com/gluonhq/helloandroid/MainActivity by name.
+
+  GluonFX uses this file as the base manifest and injects any permissions
+  requested by Attach dependencies at the PERMISSIONS marker below.
+  To add a permission you can either list a uses-permission here or add an
+  android-permissions.txt resource under thot-mobile/src/main/resources/.
+-->
+<manifest xmlns:android='http://schemas.android.com/apk/res/android'
+          package='thot.notes'
+          android:versionCode='1'
+          android:versionName='1.0'>
+    <supports-screens android:xlargeScreens="true"/>
+    <!-- Thot is local-first and has no online feature. INTERNET is Android's
+         name for any socket: sync only talks to the user's own devices on the
+         local network (Wi-Fi or the phone's hotspot), never to a server.
+         External links are handed to the system browser. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <!-- Sync without a common Wi-Fi: Bluetooth LE to reach a nearby paired device
+         and a temporary local-only network to transfer. Never used for location. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="32"/>
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+    <!-- Normal permissions used only by the optional system biometric prompt. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" android:maxSdkVersion="28"/>
+    <!-- Sync with Thot closed, only if turned on in Settings. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- PERMISSIONS -->
+    <application android:label='Thot' android:icon="@mipmap/ic_launcher">
+        <provider android:name='androidx.core.content.FileProvider'
+                  android:authorities='thot.notes.fileprovider'
+                  android:exported='false'
+                  android:grantUriPermissions='true'>
+            <meta-data android:name='android.support.FILE_PROVIDER_PATHS'
+                       android:resource='@xml/file_paths'/>
+        </provider>
+        <activity android:name='com.gluonhq.helloandroid.MainActivity'
+                  android:launchMode="singleTask"
+                  android:exported="true"
+                  android:configChanges="orientation|keyboardHidden|uiMode">
+             <intent-filter>
+                <category android:name='android.intent.category.LAUNCHER'/>
+                <action android:name='android.intent.action.MAIN'/>
+             </intent-filter>
+             <!-- "Share with Thot": text, links, photos and PDFs from other apps
+                  (com.thot.android.ThotShare). No permission is needed. -->
+             <intent-filter>
+                <action android:name='android.intent.action.SEND'/>
+                <category android:name='android.intent.category.DEFAULT'/>
+                <data android:mimeType='text/plain'/>
+                <data android:mimeType='image/*'/>
+                <data android:mimeType='application/pdf'/>
+             </intent-filter>
+             <intent-filter>
+                <action android:name='android.intent.action.SEND_MULTIPLE'/>
+                <category android:name='android.intent.category.DEFAULT'/>
+                <data android:mimeType='image/*'/>
+             </intent-filter>
+        </activity>
+        <service android:name='com.thot.android.ThotSyncService' android:process=':sync'
+                 android:exported='false' android:foregroundServiceType='connectedDevice'/>
+        <receiver android:name='com.thot.android.ThotSyncService$BootReceiver' android:process=':sync'
+                  android:exported='false'>
+            <intent-filter>
+                <action android:name='android.intent.action.BOOT_COMPLETED'/>
+            </intent-filter>
+        </receiver>
+        <activity android:name='com.gluonhq.helloandroid.PermissionRequestActivity'
+                  android:exported="true"/>
+    </application>
+</manifest>

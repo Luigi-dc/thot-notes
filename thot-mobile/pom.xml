@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>app.thot</groupId>
+        <artifactId>thot-parent</artifactId>
+        <version>2.2.1</version>
+    </parent>
+
+    <artifactId>thot-mobile</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Thot Mobile (Android &amp; iOS with GluonFX &amp; GraalVM)</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>app.thot</groupId>
+            <artifactId>thot-ui</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.gluonhq.attach</groupId>
+            <artifactId>storage</artifactId>
+            <version>${attach.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>com.gluonhq</groupId>
+                <artifactId>gluonfx-maven-plugin</artifactId>
+                <version>${gluonfx.plugin.version}</version>
+                <configuration>
+                    <mainClass>app.thot.mobile.MobileLauncher</mainClass>
+                    <appIdentifier>thot.notes</appIdentifier>
+                    <releaseConfiguration>
+                        <vendor>Thot</vendor>
+                        <appLabel>Thot</appLabel>
+                        <version>2.2.1</version>
+                    </releaseConfiguration>
+                    <attachList>
+                        <list>storage</list>
+                    </attachList>
+                    <!-- Native Image does not discover Java ResourceBundles or
+                         .txt resources on its own. Without these entries the
+                         Android app starts with a black window and throws
+                         MissingResourceException for app.thot.ui.i18n.messages;
+                         the pixel icon map would silently fall back to blanks. -->
+                    <bundlesList>
+                        <list>app.thot.ui.i18n.messages</list>
+                    </bundlesList>
+                    <resourcesList>
+                        <list>app/thot/ui/i18n/.*[.]properties</list>
+                        <list>app/thot/ui/icons/line-icons[.]txt</list>
+                        <!-- Emoji sequence table of the Thot fonts (EmojiGlyphs). -->
+                        <list>app/thot/core/fonts/emoji-sequences[.]txt</list>
+                        <!-- User guide written into new vaults (UserGuide). -->
+                        <list>app/thot/core/guide/guide_.*[.]md</list>
+                        <!-- PDFBox/FontBox data (glyph lists, CMaps, AFM metrics)
+                             used by the PDF export. -->
+                        <list>org/apache/pdfbox/resources/.*</list>
+                        <list>org/apache/fontbox/(cmap|unicode)/.*</list>
+                    </resourcesList>
+                    <!-- PDFBox logs through commons-logging, which loads its
+                         implementation by reflection; without these classes
+                         PDDocument fails to initialise and the PDF export
+                         aborts (ExceptionInInitializerError on Android). -->
+                    <reflectionList>
+                        <list>org.apache.commons.logging.impl.LogFactoryImpl</list>
+                        <list>org.apache.commons.logging.impl.Jdk14Logger</list>
+                        <list>org.apache.commons.logging.impl.SimpleLog</list>
+                        <list>org.apache.commons.logging.impl.NoOpLog</list>
+                    </reflectionList>
+                    <!-- 16 KB page-size support: required on Android 15+ devices
+                         (e.g. Snapdragon 8 Elite). GluonFX 1.0.22 does not set
+                         this for Android by default (iOS already uses it). -->
+                    <nativeImageArgs>
+                        <arg>-H:PageSize=16384</arg>
+                    </nativeImageArgs>
+                    <linkerArgs>
+                        <arg>-Wl,-z,max-page-size=16384</arg>
+                    </linkerArgs>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>android</id>
+            <properties>
+                <gluonfx.target>android</gluonfx.target>
+            </properties>
+        </profile>
+        <profile>
+            <id>ios</id>
+            <properties>
+                <gluonfx.target>ios</gluonfx.target>
+            </properties>
+        </profile>
+        <profile>
+            <id>mobile-simulator</id>
+            <properties>
+                <gluonfx.target>host</gluonfx.target>
+            </properties>
+        </profile>
+    </profiles>
+</project>

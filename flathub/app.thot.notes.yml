@@ -1,0 +1,37 @@
+app-id: app.thot.notes
+# Not the GNOME runtime: it would make people on other desktops download it for nothing.
+# This one holds GTK 3, which is all that JavaFX asks of the system.
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: thot
+
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --socket=wayland
+  - --device=dri
+  - --filesystem=home
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --talk-name=org.freedesktop.portal.Desktop
+  - --talk-name=org.freedesktop.portal.OpenURI
+
+modules:
+  - name: thot
+    buildsystem: simple
+    build-commands:
+      - install -d /app/lib/thot
+      - cp -a runtime lib javafx /app/lib/thot/
+      - install -Dm755 thot.sh /app/bin/thot
+      - install -Dm644 app.thot.notes.desktop /app/share/applications/app.thot.notes.desktop
+      - install -Dm644 app.thot.notes.metainfo.xml /app/share/metainfo/app.thot.notes.metainfo.xml
+      - install -Dm644 icons/64x64/app.thot.notes.png /app/share/icons/hicolor/64x64/apps/app.thot.notes.png
+      - install -Dm644 icons/128x128/app.thot.notes.png /app/share/icons/hicolor/128x128/apps/app.thot.notes.png
+      - install -Dm644 icons/256x256/app.thot.notes.png /app/share/icons/hicolor/256x256/apps/app.thot.notes.png
+      - install -Dm644 icons/512x512/app.thot.notes.png /app/share/icons/hicolor/512x512/apps/app.thot.notes.png
+    sources:
+      - type: archive
+        url: https://github.com/TUO-UTENTE/thot/releases/download/v1.0.0/thot-1.0.0-x86_64.tar.gz
+        sha256: 48b6c24e48f2f61c57d78fec5ad28c89307d1c56278e251085ddc423984f31a0
+        # Sostituisci TUO-UTENTE e carica il tarball su GitHub Releases.

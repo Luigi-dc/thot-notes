@@ -36,7 +36,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
@@ -60,16 +59,6 @@ public final class SearchScreen implements Screen {
     private final FlowPane recent = new FlowPane(6, 6);
     private final Label noRecent = new Label();
     private final VBox recentBox = new VBox(8);
-    /** On the phone the recent searches are rows in a card instead of chips. */
-    private final boolean phoneStyle = app.thot.platform.Platform.isMobile();
-    private final VBox recentRows = new VBox();
-    /** On the phone, the searched words marked in each result's preview. */
-    private List<String> markedWords = List.of();
-    /** The last query and whether it found nothing, to redo the empty state when the keyboard moves. */
-    private String lastQuery = "";
-    private boolean lastNoResults = true;
-    private final javafx.beans.value.ChangeListener<Number> keyboardListener =
-            (observable, old, height) -> updateEmpty(lastQuery, lastNoResults);
     private final PauseTransition debounce = new PauseTransition(Duration.millis(220));
     private final AtomicLong generation = new AtomicLong();
     private final ListChangeListener<app.thot.core.vault.NoteMeta> notesListener;
@@ -130,15 +119,10 @@ public final class SearchScreen implements Screen {
         root.setCenter(center);
         noRecent.setText(context.i18n().t("search.noRecent"));
         noRecent.getStyleClass().add("caption");
-        recentRows.setId("search-recent-rows");
-        recentRows.getStyleClass().add("search-recent-rows");
-        recentBox.getChildren().addAll(sectionLabel("search.recent"), noRecent, phoneStyle ? recentRows : recent);
+        recentBox.getChildren().addAll(sectionLabel("search.recent"), noRecent, recent);
         recentBox.setPadding(new Insets(8, 18, 14, 18));
-        recentBox.getStyleClass().add("search-recent");
         root.setBottom(recentBox);
 
-        if (phoneStyle) center.setMinHeight(0);
-        if (phoneStyle) app.thot.ui.platform.AndroidImeInsets.keyboardHeight().addListener(keyboardListener);
         debounce.setOnFinished(event -> execute(false));
         notesListener = change -> refreshSuggestions();
         context.notes().addListener(notesListener);
@@ -171,7 +155,6 @@ public final class SearchScreen implements Screen {
         debounce.stop();
         generation.incrementAndGet();
         context.notes().removeListener(notesListener);
-        app.thot.ui.platform.AndroidImeInsets.keyboardHeight().removeListener(keyboardListener);
     }
 
     public void setQuery(String query) {
@@ -210,7 +193,6 @@ public final class SearchScreen implements Screen {
                     items.add(context.i18n().t("search.financeSection").toUpperCase(context.i18n().locale()));
                     items.addAll(movements);
                 }
-                markedWords = phoneStyle ? wordsToMark(query) : List.of();
                 results.getItems().setAll(items);
                 int found = hits.size() + movements.size();
                 status.setText(found == 0 ? "" : context.i18n().f("search.results", found));
@@ -221,14 +203,7 @@ public final class SearchScreen implements Screen {
     }
 
     private void updateEmpty(String query, boolean noResults) {
-        lastQuery = query;
-        lastNoResults = noResults;
         boolean showEmpty = query.isEmpty() || noResults;
-        // While typing on a phone the "search the whole vault" picture steps aside: with the
-        // keyboard open it pushed the field off the top of the screen.
-        if (phoneStyle && query.isEmpty() && app.thot.ui.platform.AndroidImeInsets.keyboardHeight().get() > 0) {
-            showEmpty = false;
-        }
         empty.setVisible(showEmpty);
         empty.setManaged(showEmpty);
         recentBox.setVisible(query.isEmpty());
@@ -251,8 +226,7 @@ public final class SearchScreen implements Screen {
         if (items.size() > 8) items = items.subList(0, 8);
         context.settings().set("search.recent", String.join("\n", items));
         context.settings().save();
-        if (phoneStyle) buildRecentRows(items);
-        else buildChips(recent, items, true);
+        buildChips(recent, items, true);
     }
 
     private void refreshSuggestions() {
@@ -264,40 +238,7 @@ public final class SearchScreen implements Screen {
         for (String line : context.settings().get("search.recent", "").split("\n")) {
             if (!line.isBlank()) recents.add(line);
         }
-        if (phoneStyle) buildRecentRows(recents);
-        else buildChips(recent, recents, true);
-    }
-
-    /** The phone's recent searches: a clock, the query, a chevron; a tap runs it again. */
-    private void buildRecentRows(List<String> values) {
-        recentRows.getChildren().clear();
-        // Five at most: the rows are taller than chips, and with the keyboard open more of them
-        // pushed the search field off the top of a phone.
-        for (String value : values.subList(0, Math.min(5, values.size()))) {
-            Label query = new Label(value);
-            query.setMinWidth(0);
-            query.setMaxWidth(Double.MAX_VALUE);
-            HBox.setHgrow(query, javafx.scene.layout.Priority.ALWAYS);
-            HBox line = new HBox(12, Ui.icon(Feather.CLOCK, 17), query, Ui.icon(Feather.CHEVRON_RIGHT, 16));
-            line.setAlignment(Pos.CENTER_LEFT);
-            Button row = new Button();
-            row.getStyleClass().add("search-recent-row");
-            row.setGraphic(line);
-            row.setContentDisplay(javafx.scene.control.ContentDisplay.GRAPHIC_ONLY);
-            row.setAccessibleText(value);
-            row.setMaxWidth(Double.MAX_VALUE);
-            row.setOnAction(event -> {
-                field.setText(value);
-                execute(true);
-            });
-            if (recentRows.getChildren().isEmpty()) row.getStyleClass().add("first");
-            recentRows.getChildren().add(row);
-        }
-        boolean visible = !values.isEmpty();
-        recentRows.setVisible(visible);
-        recentRows.setManaged(visible);
-        noRecent.setVisible(!visible);
-        noRecent.setManaged(!visible);
+        buildChips(recent, recents, true);
     }
 
     /** Writes a piece of search syntax into the field, ready to be completed. */
@@ -425,8 +366,6 @@ public final class SearchScreen implements Screen {
             title.setText(hit.title());
             String plain = plainSnippet(hit.snippet(), hit.title());
             snippet.setText(plain);
-            if (!markedWords.isEmpty()) box.getChildren().set(1, markedPreview(plain));
-            else if (box.getChildren().get(1) != snippet) box.getChildren().set(1, snippet);
             Path notePath = hit.path();
             path.setText(notePath.toString().replace('\\', '/') + " · "
                     + Formats.relativeTime(hit.modified(), context.i18n()));
@@ -437,7 +376,6 @@ public final class SearchScreen implements Screen {
 
         private void showMovement(Transaction movement) {
             var i18n = context.i18n();
-            if (box.getChildren().get(1) != snippet) box.getChildren().set(1, snippet);
             String description = movement.description() == null ? "" : movement.description();
             title.setText(description.isBlank() ? movement.category() : description);
             String sign = movement.isIncome() ? "+" : movement.isExpense() ? "−" : "";
@@ -449,65 +387,6 @@ public final class SearchScreen implements Screen {
             setText(null);
             setAccessibleText(title.getText() + ". " + snippet.getText());
         }
-    }
-
-    /**
-     * The words of a query to mark in the results: plain words and quoted phrases; operators such as
-     * tag:, path: and file: are filters, not text, and are left out.
-     */
-    static List<String> wordsToMark(String query) {
-        List<String> words = new ArrayList<>();
-        Matcher m = Pattern.compile("\"([^\"]+)\"|(\\S+)").matcher(query == null ? "" : query);
-        while (m.find()) {
-            String word = m.group(1) != null ? m.group(1) : m.group(2);
-            if (m.group(2) != null && (word.contains(":") || word.startsWith("#") || word.startsWith("-"))) continue;
-            if (word.length() >= 2) words.add(word);
-        }
-        return words;
-    }
-
-    /** The preview as text with the searched words on a veil; one line, cut at the end. */
-    private javafx.scene.text.TextFlow markedPreview(String text) {
-        javafx.scene.text.TextFlow flow = new javafx.scene.text.TextFlow();
-        flow.getStyleClass().add("result-snippet-flow");
-        String lower = text.toLowerCase(Locale.ROOT);
-        int at = 0;
-        while (at < text.length()) {
-            int next = -1;
-            String hit = null;
-            for (String word : markedWords) {
-                int i = lower.indexOf(word.toLowerCase(Locale.ROOT), at);
-                if (i >= 0 && (next < 0 || i < next)) {
-                    next = i;
-                    hit = word;
-                }
-            }
-            if (next < 0) {
-                flow.getChildren().add(plainText(text.substring(at)));
-                break;
-            }
-            if (next > at) flow.getChildren().add(plainText(text.substring(at, next)));
-            Label mark = new Label(text.substring(next, next + hit.length()));
-            mark.getStyleClass().add("search-mark");
-            flow.getChildren().add(mark);
-            at = next + hit.length();
-        }
-        flow.setMinWidth(0);
-        flow.setPrefWidth(0);
-        flow.setMaxWidth(Double.MAX_VALUE);
-        // One line, as the plain preview: the clip cuts what runs past the row.
-        flow.setMaxHeight(22);
-        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
-        clip.widthProperty().bind(flow.widthProperty());
-        clip.heightProperty().bind(flow.heightProperty());
-        flow.setClip(clip);
-        return flow;
-    }
-
-    private static javafx.scene.text.Text plainText(String value) {
-        javafx.scene.text.Text piece = new javafx.scene.text.Text(value);
-        piece.getStyleClass().add("result-snippet-text");
-        return piece;
     }
 
     /** Renders a readable plain-text preview instead of raw Markdown syntax. */

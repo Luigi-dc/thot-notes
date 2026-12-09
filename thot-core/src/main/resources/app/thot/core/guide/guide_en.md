@@ -159,15 +159,20 @@ Links become clickable and photos go to the attachments folder, already placed i
 
 ## 4. Writing
 
-### Reading and writing in the same note
+### Write and Read
 
-There are no modes to switch: the note is always laid out, with headings, tables, images and checkboxes, and you write straight into it. Tap a link, a tag, a checkbox or an image and Thot does what you expect; tap the text and write.
+There are two modes at the top:
+
+- **Write** (pencil): you edit the note.
+- **Read** (book): you see the formatted note, with headings, tables, images and checkboxes.
+
+🖥️ Press **Ctrl+E** to switch between them. Thot remembers the mode of each note.
 
 In long notes, when you scroll down a **↑** button appears at the bottom right: tap it to jump straight back to the top.
 
 ### Writing without seeing the symbols
 
-The note already looks finished while you write, on phone and computer: you never see symbols like `**`, `#` or `|`, not even where the cursor is. Just write, and the text is formatted as you type:
+In **Write** mode the note already looks finished, on phone and computer: you never see symbols like `**`, `#` or `|`, not even where the cursor is. Just write, and the text is formatted as you type:
 
 - Press **Bold** (or type `**word**`) and what you write next comes out bold. For headings and lists you can also type `# `, `- ` or `1. ` followed by a space at the start of a line.
 - The cursor moves one letter at a time: hidden symbols never stop it and can't be deleted by mistake. **Backspace** at the start of a heading, a list item or a quote removes the sign first and keeps the text.
@@ -231,7 +236,7 @@ When you copy, the hidden symbols come along with the text: pasting into another
 
 ## 5. Markdown in practice
 
-Here is what you can write in a note and how it looks. In the note you only see the result; under each item is the text Thot writes in the file, useful if you ever open the note with another program. If you want to try it by hand, copy the examples into a note with **··· → Edit as text**, then go back to the formatted note.
+Here is what you can write in a note and how it looks. In **Write** mode you only see the result; under each item is the text Thot writes in the file, useful if you ever open the note with another program. If you want to try it by hand, copy the examples into a note with **··· → Edit as text**, then go back to the formatted note or switch to **Read**.
 
 > [!note] The file stays Markdown
 > Even though you don't see the symbols, the note is always a plain Markdown file (`.md`): no special formats, and you can open it with any text program.
@@ -267,7 +272,7 @@ From the bar (**List**, **Task**) or by typing `- `, `1. ` or `- [ ] ` at the st
 - [x] something done
 ```
 
-You tick the boxes with a tap: the note saves by itself.
+You tick the boxes with a tap, in **Write** mode as in **Read** mode: the note saves by itself.
 
 ### Tables
 
@@ -311,7 +316,7 @@ A callout is a colored box with an icon and a title. You insert it with **Callou
 > The text of the box.
 ```
 
-Instead of `tip` you can use: `note`, `info`, `warning`, `danger`, `success`, `question`, `quote`, `example`, `bug`.
+Instead of `tip` you can use: `note`, `info`, `warning`, `danger`, `success`, `question`, `quote`, `example`, `bug`. In Read mode, tap the box title to collapse or expand it; in Write mode it is always open.
 
 ### Formulas
 
@@ -335,7 +340,7 @@ print("hello")
 ```
 ````
 
-The code block has a **Copy code** button.
+In Read mode the code block has a **Copy code** button.
 
 ### Footnotes
 
@@ -372,11 +377,11 @@ Write the name of another note between double square brackets:
 
 The second line shows different text ("my list"), the third opens the "Fruit" section directly.
 
-Tap the link and choose **Open link** to open the note. If the note doesn't exist, Thot asks whether to create it: tap **Create note** and the note is created right away.
+In **Read** mode, tap the link to open the note. If the note doesn't exist, Thot asks whether to create it: tap **Create note** and the note is created right away.
 
 ### Tags
 
-Write `#` followed by a word, for example `#work` or `#home/bills` (a tag inside another tag). Tap a tag to see every note that uses it.
+Write `#` followed by a word, for example `#work` or `#home/bills` (a tag inside another tag). In Read mode, tap a tag to see every note that uses it.
 
 ### The Information panel
 
@@ -416,9 +421,9 @@ Thot copies the file into the vault's attachments folder (**Allegati** by defaul
 
 ### Viewing images
 
-- Tap (🖥️ click) an image to see it full screen, with **Zoom in**, **Zoom out** and **Fit to window**.
+- In **Write** and **Read** mode, tap (🖥️ click) an image to see it full screen, with **Zoom in**, **Zoom out** and **Fit to window**.
 - To take it out of the note, choose **Remove from note** in the viewer and confirm. The file stays in the vault; **Undo** puts it back in the note.
-- Press and hold (🖥️ right-click) an image to change its size: **Small**, **Medium**, **Large**, **Full width**.
+- In **Read** mode, press and hold (🖥️ right-click) an image to change its size: **Small**, **Medium**, **Large**, **Full width**.
 - Documents (a PDF, for example) appear as a box: tap it to open them in another app.
 
 ## 8. Searching
@@ -534,7 +539,7 @@ view: riepilogo
 ```
 ````
 
-The `view` values are written in Italian: `riepilogo` (summary), `categorie` (by category), `transazioni` (transactions), `budget`, `anno` (year). The box appears in the note in place of the text.
+The `view` values are written in Italian: `riepilogo` (summary), `categorie` (by category), `transazioni` (transactions), `budget`, `anno` (year). The box appears in **Read** mode.
 
 ## 12. PIN protection
 
@@ -647,6 +652,7 @@ On a Mac use **Cmd** instead of **Ctrl**.
 | --- | --- |
 | Ctrl+N | New note |
 | Ctrl+S | Save now |
+| Ctrl+E | Write / Read |
 | Ctrl+B / Ctrl+I | Bold / Italic |
 | Ctrl+K | Insert a link |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / Redo |
@@ -715,7 +721,7 @@ Some computer apps (for example Claude Desktop, Claude Code or Cursor) can open 
 ## 17. Common problems
 
 **I can't see the keyboard on my phone.**
-Tap the spot in the text where you want to write.
+Tap the spot in the text where you want to write. If you are in **Read** mode, switch to **Write**.
 
 **I can't find a note.**
 Use **Search** with a word it contains. If you deleted it, it's in the vault's `.thot/trash` folder (chapter 3).

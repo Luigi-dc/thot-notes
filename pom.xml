@@ -6,19 +6,11 @@
 
     <groupId>app.thot</groupId>
     <artifactId>thot-parent</artifactId>
-    <version>2.2.1</version>
+    <version>2.2.0</version>
     <packaging>pom</packaging>
 
     <name>Thot — Local-First Markdown Knowledge Base</name>
     <description>Local-first Markdown notes for desktop and mobile, built with Java 17, JavaFX and Gluon.</description>
-
-    <licenses>
-        <license>
-            <name>GPL-3.0-or-later</name>
-            <url>https://www.gnu.org/licenses/gpl-3.0.html</url>
-            <distribution>repo</distribution>
-        </license>
-    </licenses>
 
     <modules>
         <module>thot-core</module>

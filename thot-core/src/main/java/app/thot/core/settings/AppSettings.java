@@ -260,26 +260,6 @@ public final class AppSettings {
     /* Privacy and security                                                */
     /* ------------------------------------------------------------------ */
 
-    /** The mobile pill's blurred glass; off, it is plain glass. */
-    public boolean glassEffect() {
-        return getBoolean("glass.effect", true);
-    }
-
-    /** Turning the glass effect on gives a phone found too slow for it another chance. */
-    public void setGlassEffect(boolean on) {
-        setBoolean("glass.effect", on);
-        if (on) setBoolean("glass.slowDevice", false);
-    }
-
-    /** Set when this phone was measured too slow for the blur: it then shows plain glass. */
-    public boolean glassSlowDevice() {
-        return getBoolean("glass.slowDevice", false);
-    }
-
-    public void setGlassSlowDevice(boolean slow) {
-        setBoolean("glass.slowDevice", slow);
-    }
-
     /** Whether the Finance section is shown. This is visibility, not encryption. */
     public boolean financeVisible() {
         return getBoolean("finance.visible", true);

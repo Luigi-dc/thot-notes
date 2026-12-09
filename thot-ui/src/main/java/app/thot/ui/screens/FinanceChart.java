@@ -23,8 +23,6 @@ public final class FinanceChart extends Region {
     private List<List<FinanceSlices.Slice>> stacks = List.of();
     private int todayIndex = -1;
     private List<FinanceSlices.Slice> blocks = List.of();
-    /** The category slices are drawn as a ring instead of a strip. */
-    private boolean ring;
     private List<Long> monthlyIncome = List.of();
     private List<Long> monthlyExpense = List.of();
 
@@ -50,19 +48,11 @@ public final class FinanceChart extends Region {
 
     /** The slices are drawn as a strip of rounded segments, in the order given (largest first). */
     public void setCategoryBlocks(List<FinanceSlices.Slice> slices) {
-        this.ring = false;
         this.blocks = slices == null ? List.of() : slices;
         this.stacks = List.of();
         this.todayIndex = -1;
         this.monthlyIncome = List.of();
         this.monthlyExpense = List.of();
-        redraw();
-    }
-
-    /** The slices as a ring, clockwise from the top in the order given (largest first): the phone's chart. */
-    public void setCategoryRing(List<FinanceSlices.Slice> slices) {
-        setCategoryBlocks(slices);
-        this.ring = true;
         redraw();
     }
 
@@ -89,7 +79,6 @@ public final class FinanceChart extends Region {
         g.clearRect(0, 0, w, h);
 
         if (!stacks.isEmpty()) drawDailyBars(g, w, h);
-        else if (!blocks.isEmpty() && ring) drawCategoryRing(g, w, h);
         else if (!blocks.isEmpty()) drawCategoryBlocks(g, w, h);
         else if (!monthlyIncome.isEmpty()) drawMonthlyBars(g, w, h);
     }
@@ -175,28 +164,6 @@ public final class FinanceChart extends Region {
             double arc = Math.min(radius * 2, segWidth);
             g.fillRoundRect(x, y, segWidth, stripHeight, arc, arc);
             x += segWidth + gap;
-        }
-    }
-
-    /** A ring 14px thick, its segments 2 degrees apart when there is more than one. */
-    private void drawCategoryRing(GraphicsContext g, double w, double h) {
-        long total = 0;
-        for (FinanceSlices.Slice slice : blocks) total += slice.cents();
-        if (total <= 0) return;
-        double thick = 14;
-        double size = Math.min(w, h) - thick;
-        double x = (w - size) / 2;
-        double y = (h - size) / 2;
-        int n = blocks.size();
-        double gap = n > 1 ? 2 : 0;
-        double start = 90;
-        g.setLineWidth(thick);
-        g.setLineCap(javafx.scene.shape.StrokeLineCap.BUTT);
-        for (FinanceSlices.Slice slice : blocks) {
-            double sweep = (double) slice.cents() / total * 360;
-            g.setStroke(category(slice.colorIndex()));
-            g.strokeArc(x, y, size, size, start - gap / 2, -Math.max(0.5, sweep - gap), javafx.scene.shape.ArcType.OPEN);
-            start -= sweep;
         }
     }
 

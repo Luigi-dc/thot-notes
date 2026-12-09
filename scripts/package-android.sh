@@ -130,14 +130,14 @@ GP="$ROOT/thot-mobile/target/gluonfx/aarch64-android/gvm/android_project"
 # the source manifest, but keep the generated project pinned as well.
 sed -i 's/app\.thot\.notes/thot.notes/g' "$GP/app/src/main/AndroidManifest.xml"
 sed -i 's/app\.thot\.notes/thot.notes/g' "$GP/app/build.gradle"
-sed -i "s/android:versionCode='[0-9]*'/android:versionCode='5'/" "$GP/app/src/main/AndroidManifest.xml"
-sed -i "s/android:versionName='[^']*'/android:versionName='2.2.1'/" "$GP/app/src/main/AndroidManifest.xml"
+sed -i "s/android:versionCode='[0-9]*'/android:versionCode='4'/" "$GP/app/src/main/AndroidManifest.xml"
+sed -i "s/android:versionName='[^']*'/android:versionName='2.2.0'/" "$GP/app/src/main/AndroidManifest.xml"
 grep -q "package='thot.notes'" "$GP/app/src/main/AndroidManifest.xml" || {
   echo "ERROR: generated Android package is not thot.notes" >&2
   exit 1
 }
-grep -q "android:versionCode='5'" "$GP/app/src/main/AndroidManifest.xml" || {
-  echo "ERROR: generated Android versionCode is not 5" >&2
+grep -q "android:versionCode='4'" "$GP/app/src/main/AndroidManifest.xml" || {
+  echo "ERROR: generated Android versionCode is not 4" >&2
   exit 1
 }
 mkdir -p "$GP/app/src/main/java/com/thot/android"
@@ -481,6 +481,10 @@ s = s.replace(
     "    private static BaseInputConnection thotInputConnection;\n",
     1)
 s = s.replace(
+    "<application android:label='Thot' android:icon=\"@mipmap/ic_launcher\">",
+    "<application android:label='Thot' android:icon=\"@mipmap/ic_launcher\" android:pageSizeCompat=\"enabled\">",
+    1)
+s = s.replace(
     "    private static void hideIME() {\n",
     "    public static void thotShowIME() {\n"
     "        android.util.Log.d(\"GraalActivity\", \"thotShowIME\");\n"
@@ -612,48 +616,6 @@ if "thotWriteAppVisible" not in s:
         "    }\n"
         "\n"
         "    private void writeThotAllFilesAccessStatus() {\n",
-        1)
-if "thotWritePowerSave" not in s:
-    # Battery saver: the mobile pill's frosted glass turns plain while it is on.
-    # JavaFX cannot ask Android from GraalVM, so write "on"/"off" to a file
-    # (read by AndroidPowerSave) on resume and whenever the saver changes.
-    # onDestroy kills the process, so the receiver needs no unregistering.
-    s = s.replace(
-        "        instance = this;\n"
-        "        writeThotAllFilesAccessStatus();\n"
-        "        thotWriteNightMode();\n",
-        "        instance = this;\n"
-        "        writeThotAllFilesAccessStatus();\n"
-        "        thotWriteNightMode();\n"
-        "        thotWritePowerSave();\n"
-        "        registerReceiver(new android.content.BroadcastReceiver() {\n"
-        "            @Override\n"
-        "            public void onReceive(android.content.Context context, android.content.Intent intent) {\n"
-        "                thotWritePowerSave();\n"
-        "            }\n"
-        "        }, new android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));\n",
-        1)
-    s = s.replace(
-        "        thotWriteAppVisible(true);\n",
-        "        thotWriteAppVisible(true);\n"
-        "        thotWritePowerSave();\n",
-        1)
-    s = s.replace(
-        "    private void thotWriteAppVisible(boolean visible) {\n",
-        "    private void thotWritePowerSave() {\n"
-        "        try {\n"
-        "            android.os.PowerManager power = (android.os.PowerManager) getSystemService(android.content.Context.POWER_SERVICE);\n"
-        "            boolean on = power != null && power.isPowerSaveMode();\n"
-        "            java.io.File dir = getFilesDir();\n"
-        "            java.io.File temporary = new java.io.File(dir, \"thot_power_save.txt.tmp\");\n"
-        "            try (java.io.FileWriter writer = new java.io.FileWriter(temporary, false)) {\n"
-        "                writer.write(on ? \"on\" : \"off\");\n"
-        "            }\n"
-        "            temporary.renameTo(new java.io.File(dir, \"thot_power_save.txt\"));\n"
-        "        } catch (Exception ignored) {}\n"
-        "    }\n"
-        "\n"
-        "    private void thotWriteAppVisible(boolean visible) {\n",
         1)
 if "thotSecretInput" not in s:
     # A PIN field asks for a numeric keyboard that shows and learns nothing.
@@ -854,7 +816,7 @@ cp "$APK" "$DEST"
 ZIPALIGN="$ANDROID_HOME/build-tools/36.0.0/zipalign"
 APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
 if [ -x "$ZIPALIGN" ]; then
-  "$ZIPALIGN" -f -P 16 4 "$DEST" "$DEST.aligned" && mv "$DEST.aligned" "$DEST"
+  "$ZIPALIGN" -f -P 16 "$DEST" "$DEST.aligned" && mv "$DEST.aligned" "$DEST"
 fi
 if [ "$VARIANT" = "debug" ]; then
   if [ -f "$HOME/.android/debug.keystore" ]; then
@@ -894,23 +856,6 @@ if [ "$BUNDLE" -eq 1 ]; then
   fi
   AAB_DEST="$OUT/Thot-$DISPLAY_VERSION-$VARIANT.aab"
   cp "$AAB" "$AAB_DEST"
-  # Google Play (16 KB memory pages): AGP 7.3 leaves the native-library
-  # alignment out of BundleConfig.pb, so Play would build 4 KB-aligned APKs.
-  # Set it to 16 KB; this drops the signature, signed again just below.
-  python3 -I "$ROOT/scripts/fix-aab-16k.py" "$AAB_DEST"
-  if [ "$VARIANT" = "release" ]; then
-    # Same keystore as the APK; passwords through the environment.
-    KS_STORE_PASS="$(sed -n 's/^storePassword=//p' "$ROOT/thot-mobile/keystore.properties")" \
-    KS_KEY_PASS="$(sed -n 's/^keyPassword=//p' "$ROOT/thot-mobile/keystore.properties")" \
-    jarsigner -keystore "$ROOT/thot-mobile/keystore.jks" \
-      -storepass:env KS_STORE_PASS -keypass:env KS_KEY_PASS \
-      -sigalg SHA256withRSA -digestalg SHA-256 \
-      "$AAB_DEST" "$(sed -n 's/^keyAlias=//p' "$ROOT/thot-mobile/keystore.properties")" >/dev/null
-    jarsigner -verify "$AAB_DEST" >/dev/null || {
-      echo "ERROR: could not sign $AAB_DEST again" >&2
-      exit 1
-    }
-  fi
   if [ "$VARIANT" = "debug" ]; then
     # Gradle's debug bundle can be unsigned; sign it with the debug key so
     # bundletool and manual checks accept it.

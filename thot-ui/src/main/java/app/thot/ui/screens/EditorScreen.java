@@ -194,7 +194,6 @@ public final class EditorScreen implements Screen {
         HBox.setHgrow(statusSpacer, Priority.ALWAYS);
         statusBar.getChildren().addAll(wordStatus, statusSpacer);
         VBox bottom = new VBox(formatBar, statusBar);
-        bottom.getStyleClass().add("editor-bottom");
         root.setBottom(bottom);
 
         conflictBanner.visibleProperty().bind(session.externalConflictProperty());

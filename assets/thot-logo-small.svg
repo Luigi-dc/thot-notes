@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024" height="1024">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1915"/><stop offset="1" stop-color="#150b09"/></linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#tile)"/>
+  <g transform="translate(25.6 29.6) scale(0.775)" fill="#E3CFA6">
+    <ellipse cx="126" cy="98" rx="27" ry="26"/>
+    <path d="M144,84 C182,84 212,112 220,162 C202,128 178,112 148,110 Z"/>
+    <path d="M104,90 C92,116 90,150 94,180 L130,182 L132,116 C122,118 110,108 104,90 Z"/>
+    <path d="M128,116 L148,114 L154,180 L128,182 Z"/>
+    <path d="M52,200 C80,182 176,182 206,200 L210,248 H48 Z"/>
+    <path d="M96,36 A30,30 0 0 0 156,36 A30,24 0 0 1 96,36 Z"/>
+    <circle cx="126" cy="31" r="13"/>
+  </g>
+</svg>

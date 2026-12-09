@@ -1,0 +1,27 @@
+node_modules/
+build/
+dist/
+coverage/
+target/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Android release signing (see thot-mobile/keystore.properties.example)
+*.keystore
+*.jks
+keystore.properties
+
+# Local generated/app data and tooling
+docs/.thot/
+docs/Finanze/
+.tools/
+.aistudio/
+META-INF/
+
+# Brainstorming mockups
+.superpowers/
+
+# Impeccable design hook cache
+.impeccable/hook.cache.json

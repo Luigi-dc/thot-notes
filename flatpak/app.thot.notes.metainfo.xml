@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>app.thot.notes</id>
+  <name>Thot</name>
+  <summary>Local-first Markdown knowledge base</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <developer id="app.thot.notes">
+    <name>Thot</name>
+  </developer>
+  <description>
+    <p>
+      Thot is a local-first Markdown knowledge base. Your notes, tasks and
+      wikilinks live in plain .md files inside a folder you own, with a
+      rebuildable full-text search index and no account or cloud service.
+    </p>
+    <p>
+      Features: wikilinks and backlinks, checkbox tasks, light/dark/system
+      themes, full-text search, PDF export, local Wi-Fi sync and soft rounded
+      surfaces that keep document text in a comfortable reading face.
+    </p>
+  </description>
+  <launchable type="desktop-id">app.thot.notes.desktop</launchable>
+  <releases>
+    <release version="2.2.1" date="2026-12-08">
+      <description>
+        <p>
+          A glass navigation pill on phones, Finance, Settings and Search
+          laid out as cards on mobile, searched words marked in result
+          previews, and Android support for 16 KB memory pages.
+        </p>
+      </description>
+    </release>
+    <release version="2.2.0" date="2026-12-03">
+      <description>
+        <p>
+          Editor without Markdown symbols: tables edited cell by cell,
+          callouts, code, images, formulas, footnotes, rules and a
+          Properties row, a colour for each note and folder, and a new
+          Finance icon.
+        </p>
+      </description>
+    </release>
+    <release version="2.1.0" date="2026-11-06">
+      <description>
+        <p>
+          New soft interface with thin icons, local Wi-Fi/Bluetooth sync
+          between devices, a vault tree, and Windows/macOS packages.
+        </p>
+      </description>
+    </release>
+    <release version="2.0.0" date="2026-10-28">
+      <description>
+        <p>
+          New Thot logo, Android target SDK 36 with black system bars,
+          signed release App Bundle, and updated desktop packages.
+        </p>
+      </description>
+    </release>
+    <release version="1.0.0" date="2026-10-21"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

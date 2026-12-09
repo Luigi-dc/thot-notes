@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
+  <linearGradient id="stone" x1="0" y1="0" x2="0.3" y2="1">
+    <stop offset="0" stop-color="#3a3631"/><stop offset="1" stop-color="#1c1a17"/></linearGradient>
+  <radialGradient id="bg" cx="0.5" cy="0.35" r="0.8">
+    <stop offset="0" stop-color="#26221d"/><stop offset="1" stop-color="#0b0a09"/></radialGradient>
+  <filter id="grain" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="warp"/>
+    <feDisplacementMap in="SourceGraphic" in2="warp" scale="5" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="4" seed="3" result="noise"/>
+    <feDiffuseLighting in="noise" surfaceScale="2.8" lighting-color="#ffffff" result="light">
+      <feDistantLight azimuth="225" elevation="58"/></feDiffuseLighting>
+    <feComposite in="shape" in2="light" operator="arithmetic" k1="1.45" result="lit"/>
+    <feComposite in="lit" in2="shape" operator="in"/>
+  </filter>
+  <filter id="flatgrain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="4" seed="3" result="noise"/>
+    <feDiffuseLighting in="noise" surfaceScale="2.8" lighting-color="#ffffff" result="light">
+      <feDistantLight azimuth="225" elevation="58"/></feDiffuseLighting>
+    <feComposite in="SourceGraphic" in2="light" operator="arithmetic" k1="1.45" result="lit"/>
+    <feComposite in="lit" in2="SourceGraphic" operator="in"/>
+  </filter>
+  <filter id="carve" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="11" result="warp"/>
+    <feDisplacementMap in="SourceGraphic" in2="warp" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+    <feOffset in="shape" dx="2.2" dy="2.2" result="o1"/>
+    <feComposite in="shape" in2="o1" operator="out" result="rimTL"/>
+    <feFlood flood-color="#000" flood-opacity="0.85"/><feComposite in2="rimTL" operator="in" result="shadow"/>
+    <feOffset in="shape" dx="-1.4" dy="-1.4" result="o2"/>
+    <feComposite in="shape" in2="o2" operator="out" result="rimBR"/>
+    <feFlood flood-color="#f3d58e" flood-opacity="0.9"/><feComposite in2="rimBR" operator="in" result="hi"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="noise"/>
+    <feDiffuseLighting in="noise" surfaceScale="1.2" lighting-color="#ffffff" result="light">
+      <feDistantLight azimuth="225" elevation="62"/></feDiffuseLighting>
+    <feComposite in="shape" in2="light" operator="arithmetic" k1="1.2" result="lit"/>
+    <feComposite in="lit" in2="shape" operator="in" result="body"/>
+    <feMerge><feMergeNode in="body"/><feMergeNode in="shadow"/><feMergeNode in="hi"/></feMerge>
+  </filter>
+  <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="6"/><feOffset dy="6"/>
+    <feComponentTransfer><feFuncA type="linear" slope="0.7"/></feComponentTransfer>
+    <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs><rect width="256" height="256" fill="url(#stone)" filter="url(#flatgrain)"/></svg>

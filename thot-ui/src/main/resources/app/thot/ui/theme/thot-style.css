@@ -1,0 +1,1245 @@
+/*
+ * Thot's style, loaded after thot-theme.css: "granite and sand". Dark granite and light sand
+ * surfaces, soft rounded controls (radius 12-14), thin line icons, and one filled colour:
+ * -fx-accent (sand on granite, granite on sand) for the action a view is for. Colour elsewhere
+ * means a folder or a category (-fx-cat-N). No gradients and no glow; shadows only on the
+ * primary button and on menus, dialogs and toasts that float above the page.
+ *
+ * The values of the tokens below are kept in step with app.thot.ui.theme.Palette (what
+ * FinanceChart and other Java drawing use) by PaletteTest.
+ *
+ * Weights: JavaFX resolves only normal and bold for a font loaded from a file, so Inter
+ * Medium and SemiBold are families of their own: rules ask for them by name, with
+ * -fx-font-weight: normal.
+ *
+ * Scope: the interface only. The document itself keeps its reading fonts.
+ */
+
+/* ---------- Tokens ---------- */
+
+.root {
+    -fx-bg-app: #15110F;
+    -fx-bg-surface: #1C1715;
+    -fx-bg-elevated: #241E1B;
+    -fx-bg-hover: #2C2522;
+    -fx-bg-active: #241E1B;
+    -fx-border-subtle: rgba(236, 227, 211, 0.07);
+    -fx-border-strong: rgba(236, 227, 211, 0.12);
+    -fx-text-primary: #ECE3D3;
+    -fx-text-secondary: #B3A794;
+    -fx-text-disabled: #6B6154;
+    -fx-accent: #E3CFA6;
+    -fx-accent-contrast: #1A1411;
+    -fx-active: #E3CFA6;
+    -fx-money-in: #ECE3D3;
+    -fx-money-out: #B3A794;
+    -fx-danger: #C98468;
+    -fx-cat-0: #86A2CF;
+    -fx-cat-1: #CF8A6C;
+    -fx-cat-2: #D4B46E;
+    -fx-cat-3: #BD94B4;
+    -fx-cat-4: #93B48D;
+    -fx-cat-5: #B3A794;
+    -fx-text-muted: #968A79;
+    /* Folder veil: -fx-cat-N at 7% over -fx-bg-app, precomputed (no color-mix in JavaFX CSS). */
+    -fx-folder-tint-0: #1D1B1C;
+    -fx-folder-tint-1: #221916;
+    -fx-folder-tint-2: #221C16;
+    -fx-folder-tint-3: #211A1B;
+    -fx-folder-tint-4: #1E1C18;
+    -fx-folder-tint-5: #201C18;
+    -fx-folder-tint-none: #15110F;
+    /* The open note's row on the desktop: -fx-cat-N at 16% over -fx-bg-app, precomputed. */
+    -fx-folder-sel-0: #27282E;
+    -fx-folder-sel-1: #33241E;
+    -fx-folder-sel-2: #342B1E;
+    -fx-folder-sel-3: #302629;
+    -fx-folder-sel-4: #292B23;
+    -fx-folder-sel-5: #2E2924;
+    -fx-folder-sel-none: #241E1B;
+    -fx-selection-bg: #2C2522;
+    -fx-warning: #D4B46E;
+    -fx-success: #93B48D;
+    -fx-overlay: rgba(10, 7, 5, 0.62);
+    /* The image viewer is dark in either theme, as a photo wants. */
+    -fx-viewer-bg: #0E0B09;
+    -fx-viewer-bar: rgba(21, 17, 15, 0.92);
+    -fx-viewer-line: rgba(236, 227, 211, 0.12);
+    -fx-viewer-control: #241E1B;
+    -fx-viewer-text: #ECE3D3;
+    -fx-viewer-text-dim: #B3A794;
+    /* The mobile glass pill (see .glass-pill): tints with alpha, precomputed. */
+    -fx-glass-tint: rgba(28, 23, 21, 0.30);
+    -fx-glass-tint-plain: rgba(28, 23, 21, 0.86);
+    -fx-glass-edge: rgba(236, 227, 211, 0.11);
+    -fx-glass-active: rgba(236, 227, 211, 0.12);
+    -fx-plus-veil: rgba(227, 207, 166, 0.20);
+    -fx-plus-edge: rgba(227, 207, 166, 0.35);
+    -fx-plus-scrim: rgba(10, 7, 5, 0.38);
+}
+
+.root.theme-light {
+    -fx-bg-app: #F5EFE4;
+    -fx-bg-surface: #ECE4D6;
+    -fx-bg-elevated: #E3D8C6;
+    -fx-bg-hover: #D9CCB6;
+    -fx-bg-active: #E3D8C6;
+    -fx-border-subtle: rgba(42, 29, 23, 0.08);
+    -fx-border-strong: rgba(42, 29, 23, 0.14);
+    -fx-text-primary: #2A1D17;
+    -fx-text-secondary: #5C4A3E;
+    -fx-text-disabled: #9A8B7A;
+    -fx-accent: #2A1D17;
+    -fx-accent-contrast: #F5EFE4;
+    -fx-active: #2A1D17;
+    -fx-money-in: #2A1D17;
+    -fx-money-out: #5C4A3E;
+    -fx-danger: #93402A;
+    -fx-cat-0: #4F6FA3;
+    -fx-cat-1: #B0603F;
+    -fx-cat-2: #A8842F;
+    -fx-cat-3: #94668B;
+    -fx-cat-4: #5F8A58;
+    -fx-cat-5: #7A6656;
+    -fx-text-muted: #6E5A4A;
+    /* Folder veil: -fx-cat-N at 9% over -fx-bg-app, precomputed (no color-mix in JavaFX CSS). */
+    -fx-folder-tint-0: #E6E3DE;
+    -fx-folder-tint-1: #EFE2D5;
+    -fx-folder-tint-2: #EEE5D4;
+    -fx-folder-tint-3: #ECE3DC;
+    -fx-folder-tint-4: #E8E6D7;
+    -fx-folder-tint-5: #EAE3D7;
+    -fx-folder-tint-none: #F5EFE4;
+    /* The open note's row on the desktop: -fx-cat-N at 16% over -fx-bg-app, precomputed. */
+    -fx-folder-sel-0: #DADBDA;
+    -fx-folder-sel-1: #EAD8CA;
+    -fx-folder-sel-2: #E9DEC7;
+    -fx-folder-sel-3: #E5D9D6;
+    -fx-folder-sel-4: #DDDFCE;
+    -fx-folder-sel-5: #E1D9CD;
+    -fx-folder-sel-none: #E3D8C6;
+    -fx-selection-bg: #D9CCB6;
+    -fx-warning: #7D5F18;
+    -fx-success: #4A7044;
+    -fx-overlay: rgba(42, 29, 23, 0.32);
+    /* The mobile glass pill (see .glass-pill): tints with alpha, precomputed. */
+    -fx-glass-tint: rgba(236, 228, 214, 0.30);
+    -fx-glass-tint-plain: rgba(236, 228, 214, 0.86);
+    -fx-glass-edge: rgba(42, 29, 23, 0.11);
+    -fx-glass-active: rgba(42, 29, 23, 0.09);
+    -fx-plus-veil: rgba(42, 29, 23, 0.20);
+    -fx-plus-edge: rgba(42, 29, 23, 0.35);
+    -fx-plus-scrim: rgba(42, 29, 23, 0.18);
+}
+
+/* ---------- Typography: Inter, with JetBrains Mono for codes ---------- */
+
+.page-title, .display-title {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+}
+
+.page-title { -fx-font-size: 24px; }
+.display-title { -fx-font-size: 32px; }
+.bp-phone .finance-header .page-title { -fx-font-size: 16px; }
+
+.sheet-title, .dialog-title, .info-tab, .badge {
+    -fx-font-family: "Inter";
+}
+
+.button, .toggle-button {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+    -fx-font-size: 14px;
+}
+
+/* Sections: a small capital caption; the text is upper-cased where it is set. */
+.settings-card-title, .section-title, .section-label {
+    -fx-font-family: "Inter";
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.section-label { -fx-padding: 0; }
+.section-title {
+    -fx-padding: 14px 0 4px 0;
+    -fx-font-family: "Inter Medium";
+    -fx-font-weight: normal;
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-muted;
+}
+
+/* ---------- Buttons ---------- */
+
+/* Secondary: an elevated fill. The filled action is -fx-accent; flat and outline are quieter. */
+.button, .toggle-button {
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-border-color: -fx-border-subtle;
+    -fx-background-color: -fx-bg-elevated;
+    -fx-background-insets: 0;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.button:hover, .toggle-button:hover { -fx-background-color: -fx-bg-hover; }
+.button:pressed, .toggle-button:pressed { -fx-background-color: -fx-bg-hover; -fx-border-color: -fx-border-strong; }
+.toggle-button:selected { -fx-background-color: -fx-bg-active; -fx-border-color: -fx-border-strong; }
+.button:disabled, .toggle-button:disabled { -fx-opacity: 0.45; }
+
+/* Primary: the one filled action of a view, with a soft shadow. */
+.button-primary, .button-primary:hover, .button-primary:pressed, .button-primary:focused {
+    -fx-background-color: -fx-accent;
+    -fx-border-color: -fx-accent;
+    -fx-text-fill: -fx-accent-contrast;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.28), 12, 0, 0, 4);
+}
+
+.button-primary:hover { -fx-background-color: derive(-fx-accent, 12%); -fx-border-color: derive(-fx-accent, 12%); }
+.button-primary:pressed { -fx-background-color: derive(-fx-accent, -12%); -fx-border-color: derive(-fx-accent, -12%); }
+.theme-light .button-primary:pressed { -fx-background-color: derive(-fx-accent, 24%); -fx-border-color: derive(-fx-accent, 24%); }
+.button-primary:disabled { -fx-effect: none; }
+
+/* Outline: a border only. */
+.button-outline, .button-outline:hover {
+    -fx-background-color: transparent;
+    -fx-border-color: -fx-border-strong;
+}
+
+.button-flat, .button-flat:hover, .button-flat:pressed {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.button-flat:hover { -fx-text-fill: -fx-text-primary; }
+
+.button-danger, .button-danger:pressed {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-subtle;
+    -fx-text-fill: -fx-danger;
+}
+
+.button-danger:hover { -fx-background-color: -fx-bg-hover; -fx-border-color: -fx-danger; }
+
+.icon-button {
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-border-color: -fx-border-subtle;
+    -fx-background-color: -fx-bg-surface;
+}
+
+.icon-button:hover { -fx-background-color: -fx-bg-hover; }
+.icon-button:pressed, .icon-button:active { -fx-background-color: -fx-bg-active; }
+
+.icon-button.subtle, .format-bar .icon-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.icon-button.subtle:hover, .format-bar .icon-button:hover { -fx-background-color: -fx-bg-hover; }
+/* After :hover in the file, so the lit style wins over a hovered button of equal weight. */
+.format-bar .icon-button:active, .format-bar .icon-button:active:hover {
+    -fx-background-color: -fx-accent;
+    -fx-border-color: -fx-accent;
+}
+
+.icon-button.icon-button-primary, .icon-button.icon-button-primary:hover, .icon-button.icon-button-primary:pressed {
+    -fx-background-color: -fx-accent;
+    -fx-border-color: -fx-accent;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 16, 0, 0, 6);
+}
+
+.icon-button.icon-button-primary:hover { -fx-background-color: derive(-fx-accent, 12%); }
+
+.icon-button.scroll-top-button {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-strong;
+    -fx-background-radius: 26px;
+    -fx-border-radius: 26px;
+    -fx-min-width: 52px;
+    -fx-min-height: 52px;
+    -fx-pref-width: 52px;
+    -fx-pref-height: 52px;
+    -fx-padding: 12px;
+}
+
+/* The focus ring is the accent line, in both themes. */
+.button:focused, .toggle-button:focused, .icon-button:focused, .nav-item:focused, .toggle-chip:focused, .info-tab:focused {
+    -fx-border-color: -fx-active;
+    -fx-border-width: 1px;
+}
+
+/* ---------- Segmented control: the choice made has the elevated fill ---------- */
+
+.segmented-control {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-border-color: -fx-border-subtle;
+    -fx-padding: 3px;
+    -fx-spacing: 3px;
+}
+
+.segmented-control .toggle-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 9px;
+    -fx-border-radius: 9px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.segmented-control .toggle-button:selected {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-strong;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.segmented-control .toggle-button:hover { -fx-background-color: -fx-bg-hover; }
+.segmented-control .toggle-button:selected:hover { -fx-background-color: -fx-bg-elevated; }
+
+/* ---------- Chips ---------- */
+
+.toggle-chip {
+    -fx-background-color: transparent;
+    -fx-border-color: -fx-border-subtle;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-family: "Inter";
+    -fx-font-weight: normal;
+    -fx-font-size: 13px;
+    -fx-padding: 7px 14px;
+    -fx-min-height: 34px;
+}
+
+.toggle-chip:hover { -fx-background-color: -fx-bg-hover; }
+
+/* The active chip has the elevated fill, not a colour. */
+.toggle-chip:selected, .toggle-chip.active, .toggle-chip:selected:hover {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-border-color: -fx-border-strong;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.toggle-chip:selected .ui-icon, .toggle-chip.active .ui-icon { -fx-background-color: -fx-text-primary; }
+
+.notes-filter {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+    -fx-font-size: 12px;
+    -fx-min-height: 44px;
+    -fx-padding: 9px 18px;
+}
+
+/* ---------- Inputs ---------- */
+
+.text-field, .text-area, .combo-box, .choice-box, .spinner, .palette-input {
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-border-color: -fx-border-subtle;
+    -fx-background-color: -fx-bg-surface;
+    -fx-prompt-text-fill: -fx-text-muted;
+    -fx-highlight-fill: -fx-selection-bg;
+    -fx-highlight-text-fill: -fx-text-primary;
+}
+
+/* On a raised surface (dialogs, sheets, settings cards) a field sits in the page colour, as if set into it. */
+.dialog .text-field, .dialog .text-area, .dialog .combo-box, .dialog .choice-box, .dialog .spinner,
+.settings-card .text-field, .settings-card .text-area, .settings-card .combo-box, .settings-card .choice-box, .settings-card .spinner,
+.bottom-sheet .text-field {
+    -fx-background-color: -fx-bg-app;
+}
+
+.text-field:focused, .text-area:focused, .combo-box:focused, .choice-box:focused, .palette-input:focused {
+    -fx-border-color: -fx-active;
+}
+
+.search-field, .search-field:focused {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-border-color: transparent;
+    -fx-min-height: 48px;
+}
+
+/* Focus ring: -fx-active on -fx-bg-surface is about 11:1 in dark and 13:1 in light. */
+.search-field:focused { -fx-border-color: -fx-active; }
+
+.search-box .search-field { -fx-padding: 10px 14px 10px 42px; }
+.search-box .search-lens { -fx-background-color: -fx-text-secondary; }
+.search-box:focus-within .search-lens { -fx-background-color: -fx-active; }
+
+.combo-box .list-cell, .choice-box .label {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.combo-box .arrow-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.combo-box .arrow { -fx-background-color: -fx-text-secondary; }
+
+/* Check boxes and sliders take the accent; the caret and the selection come from the tokens. */
+.check-box .box { -fx-background-radius: 6px; -fx-border-radius: 6px; }
+.check-box:selected .box { -fx-background-color: -fx-accent; -fx-border-color: -fx-accent; }
+.check-box:selected .mark { -fx-background-color: -fx-accent-contrast; }
+.check-box:focused .box { -fx-border-color: -fx-active; }
+
+.slider .track { -fx-background-color: -fx-border-strong; }
+.slider .thumb { -fx-background-color: -fx-accent; }
+
+.scroll-bar .thumb { -fx-background-color: -fx-border-strong; }
+.scroll-bar .thumb:hover, .scroll-bar .thumb:pressed { -fx-background-color: -fx-text-disabled; }
+
+/* ---------- Bars ---------- */
+
+.bottom-nav {
+    -fx-background-color: -fx-bg-app;
+    -fx-border-color: -fx-border-subtle transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 6px 4px 6px 4px;
+}
+
+.bottom-nav .nav-item {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 14px;
+    -fx-border-radius: 14px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+    -fx-min-width: 84px;
+    -fx-pref-width: 96px;
+    -fx-max-width: 112px;
+    -fx-min-height: 58px;
+    -fx-pref-height: 58px;
+}
+
+/* The mobile bottom navigation: a floating pill of glass over the page. Its tint lies over a
+   blurred picture of what scrolls under it; plain, the tint is dense and there is no picture.
+   The + in the middle is veiled sand: the accent at 20%, never a solid fill. */
+.glass-pill {
+    -fx-background-color: transparent;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.30), 30, 0, 0, 10);
+}
+.glass-pill-tint {
+    -fx-background-color: -fx-glass-tint;
+    -fx-background-radius: 999px;
+    -fx-border-color: -fx-glass-edge;
+    -fx-border-width: 1px;
+    -fx-border-radius: 999px;
+}
+.glass-pill.plain .glass-pill-tint { -fx-background-color: -fx-glass-tint-plain; }
+.glass-pill-row {
+    -fx-padding: 0 7px 0 7px;
+    -fx-min-height: 62px; -fx-pref-height: 62px; -fx-max-height: 62px;
+}
+.glass-pill .pill-item {
+    -fx-background-color: transparent;
+    -fx-background-radius: 999px;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+    -fx-min-width: 56px; -fx-pref-width: 56px; -fx-max-width: 56px;
+    -fx-min-height: 48px; -fx-pref-height: 48px; -fx-max-height: 48px;
+    -fx-alignment: center;
+}
+.glass-pill .pill-item .ui-icon { -fx-background-color: -fx-text-secondary; }
+.glass-pill .pill-item.active { -fx-background-color: -fx-glass-active; }
+.glass-pill .pill-item.active .ui-icon { -fx-background-color: -fx-text-primary; }
+.glass-pill .pill-plus {
+    -fx-background-color: -fx-plus-veil;
+    -fx-background-radius: 999px;
+    -fx-border-color: -fx-plus-edge;
+    -fx-border-width: 1px;
+    -fx-border-radius: 999px;
+    -fx-padding: 0;
+    -fx-min-width: 50px; -fx-pref-width: 50px; -fx-max-width: 50px;
+    -fx-min-height: 50px; -fx-pref-height: 50px; -fx-max-height: 50px;
+    -fx-alignment: center;
+    -fx-effect: null;
+}
+.glass-pill .pill-plus .ui-icon { -fx-background-color: -fx-accent; }
+
+/* ---------- The phone's pages in the glass pill's style (mobile-ui is set once, on mobile) ---------- */
+.mobile-ui .finance-phone-header { -fx-spacing: 12px; -fx-padding: 4px 4px 6px 4px; }
+.mobile-ui .finance-month-bar {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 14px;
+    -fx-padding: 2px;
+}
+.mobile-ui .finance-month-bar .button { -fx-background-color: transparent; }
+.mobile-ui .finance-month-label { -fx-font-family: "Inter SemiBold"; -fx-font-weight: normal; -fx-font-size: 16px; }
+.mobile-ui .finance-mode {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 12px;
+    -fx-padding: 3px;
+}
+.mobile-ui .finance-mode .toggle-chip {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 10px;
+    -fx-border-width: 1px;
+    -fx-border-radius: 10px;
+    -fx-min-height: 44px;
+}
+/* The chosen mode outlined, not only lighter: elevated on surface is too faint alone. */
+.mobile-ui .finance-mode .toggle-chip:selected { -fx-background-color: -fx-bg-elevated; -fx-border-color: -fx-text-muted; }
+.mobile-ui .finance-pane { -fx-spacing: 10px; }
+.mobile-ui .finance-block {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 18px;
+    -fx-padding: 16px;
+}
+.mobile-ui .finance-block .finance-section-title { -fx-padding: 0; -fx-font-size: 13px; }
+.mobile-ui .finance-summary .finance-balance { -fx-padding: 0; }
+.mobile-ui .finance-tiles { -fx-padding: 6px 0 0 0; }
+.mobile-ui .finance-tile {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-background-radius: 12px;
+    -fx-padding: 10px 12px;
+}
+.mobile-ui .finance-tile .finance-amount { -fx-font-size: 16px; -fx-text-fill: -fx-text-primary; }
+.mobile-ui .finance-link {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: -fx-accent;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+    -fx-padding: 6px 4px;
+}
+.mobile-ui .finance-day-header { -fx-padding: 14px 6px 2px 6px; }
+.mobile-ui .finance-day-card {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 18px;
+}
+.mobile-ui .finance-day-card .finance-row {
+    -fx-padding: 12px 14px;
+    -fx-spacing: 12px;
+    -fx-border-color: -fx-border-subtle transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+}
+.mobile-ui .finance-day-card .finance-row.first { -fx-border-color: transparent; }
+.mobile-ui .finance-initial {
+    -fx-background-radius: 11px;
+    -fx-text-fill: #1A1411;
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+    -fx-font-size: 13px;
+}
+/* The light theme's category colours are darker: a light letter keeps the contrast. */
+.mobile-ui.theme-light .finance-initial { -fx-text-fill: #F5EFE4; }
+
+.mobile-ui .settings-card {
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 14px 0 4px 0;
+    -fx-spacing: 8px;
+}
+.mobile-ui .settings-card-title { -fx-font-size: 12px; -fx-padding: 0 6px; }
+.mobile-ui .settings-card-body {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 18px;
+    -fx-padding: 4px 15px;
+    -fx-spacing: 0;
+}
+.mobile-ui .settings-row-holder {
+    -fx-padding: 11px 0;
+    -fx-border-color: -fx-border-subtle transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+}
+.mobile-ui .settings-row-holder.first { -fx-border-color: transparent; }
+.mobile-ui .settings-action-list .button { -fx-text-fill: -fx-accent; -fx-font-family: "Inter SemiBold"; -fx-font-weight: normal; }
+.mobile-ui .settings-action-list .button .ui-icon { -fx-background-color: -fx-accent; }
+/* On/off settings as switches: the box is the track, the mark the knob. */
+.mobile-ui .settings-card .check-box .box {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-background-radius: 12px;
+    -fx-border-color: transparent;
+    -fx-min-width: 42px; -fx-pref-width: 42px; -fx-max-width: 42px;
+    -fx-min-height: 24px; -fx-pref-height: 24px; -fx-max-height: 24px;
+    -fx-padding: 3px;
+    -fx-alignment: center-left;
+    /* Elevated on surface is about 1.1:1: the outline shows where an off switch is. */
+    -fx-border-color: -fx-text-muted;
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+}
+.mobile-ui .settings-card .check-box .mark {
+    -fx-shape: "M 9 0 A 9 9 0 1 1 9 18 A 9 9 0 1 1 9 0 Z";
+    -fx-scale-shape: true;
+    -fx-min-width: 18px; -fx-pref-width: 18px; -fx-max-width: 18px;
+    -fx-min-height: 18px; -fx-pref-height: 18px; -fx-max-height: 18px;
+    -fx-background-color: -fx-text-secondary;
+    -fx-padding: 0;
+    -fx-translate-x: 0;
+}
+.mobile-ui .settings-card .check-box:selected .box { -fx-background-color: -fx-plus-veil; }
+.mobile-ui .settings-card .check-box:selected .mark { -fx-background-color: -fx-accent; -fx-translate-x: 18px; }
+.mobile-ui .settings-card .check-box:disabled { -fx-opacity: 0.45; }
+
+.mobile-ui .search-recent-rows {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 18px;
+}
+.mobile-ui .search-recent-row {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-color: -fx-border-subtle transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 13px 15px;
+    -fx-alignment: center-left;
+}
+.mobile-ui .search-recent-row.first { -fx-border-color: transparent; }
+.mobile-ui .search-recent-row:pressed { -fx-background-color: -fx-bg-hover; }
+.mobile-ui .search-recent-row .ui-icon { -fx-background-color: -fx-text-muted; }
+
+.mobile-ui .result-snippet-text { -fx-font-size: 13px; -fx-fill: -fx-text-secondary; }
+.mobile-ui .search-mark {
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-primary;
+    -fx-background-color: -fx-plus-veil;
+    -fx-background-radius: 3px;
+    -fx-padding: 0 2px;
+}
+
+/* The card the pill's + opens: the same glass as the pill, no title, one row per action. */
+.plus-menu-scrim { -fx-background-color: -fx-plus-scrim; }
+.glass-card { -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.30), 30, 0, 0, 10); }
+.glass-card-tint {
+    -fx-background-color: -fx-glass-tint;
+    -fx-background-radius: 24px;
+    -fx-border-color: -fx-glass-edge;
+    -fx-border-width: 1px;
+    -fx-border-radius: 24px;
+}
+.plus-menu.plain .glass-card-tint { -fx-background-color: -fx-glass-tint-plain; }
+.plus-menu-rows { -fx-padding: 8px; }
+.plus-menu-row {
+    -fx-background-color: transparent;
+    -fx-background-radius: 16px;
+    -fx-border-color: transparent;
+    -fx-padding: 12px;
+}
+.plus-menu-row:hover, .plus-menu-row:pressed { -fx-background-color: -fx-glass-active; }
+.plus-menu-tile {
+    -fx-background-color: -fx-plus-veil;
+    -fx-background-radius: 12px;
+    -fx-min-width: 36px; -fx-pref-width: 36px; -fx-max-width: 36px;
+    -fx-min-height: 36px; -fx-pref-height: 36px; -fx-max-height: 36px;
+}
+.plus-menu-tile .ui-icon { -fx-background-color: -fx-accent; }
+.plus-menu-name {
+    -fx-font-family: "Inter Medium";
+    -fx-font-weight: normal;
+    -fx-font-size: 15px;
+    -fx-text-fill: -fx-text-primary;
+}
+.plus-menu-hint { -fx-font-size: 12px; -fx-text-fill: -fx-text-muted; }
+
+/* The floating "new" button: sand in dark, granite in light, through the accent. */
+.fab {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 18px;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+    -fx-min-width: 56px; -fx-pref-width: 56px; -fx-max-width: 56px;
+    -fx-min-height: 56px; -fx-pref-height: 56px; -fx-max-height: 56px;
+    -fx-alignment: center;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 24, 0, 0, 8);
+}
+.fab:hover { -fx-background-color: derive(-fx-accent, -6%); }
+.fab:pressed { -fx-background-color: derive(-fx-accent, -12%); }
+.fab .ui-icon { -fx-background-color: -fx-accent-contrast; }
+
+/* Room after the content, not a smaller viewport: rows scroll under the button
+   and the last one can still be lifted clear of it. */
+.finance-pane { -fx-padding: 0 0 24px 0; }
+.has-fab .finance-pane, .has-pill .finance-pane { -fx-padding: 0 0 120px 0; }
+.has-fab .vault-tree-content, .has-pill .vault-tree-content { -fx-padding: 0 0 120px 0; }
+/* On mobile every page runs under the floating pill: settings too end with room to lift the last row. */
+.has-pill .settings-page { -fx-padding: 0 0 120px 0; }
+/* What sits at the bottom of a page stays above the pill (22px under it + 62px of pill = 84px). */
+.has-pill .search-recent { -fx-padding: 8px 18px 98px 18px; }
+.has-pill .graph-center { -fx-padding: 0 0 84px 0; }
+.has-pill.bp-tablet .editor-bottom { -fx-padding: 0 0 84px 0; }
+/* The border's insets already count in the cell's height (JavaFX adds them to the padding),
+   so the 96px band needs no padding of its own: padding it too made the band twice as tall,
+   half of it painted. */
+.has-fab .notes-list .list-cell.last-row,
+.has-pill .notes-list .list-cell.last-row {
+    -fx-background-insets: 0 0 96px 0;
+    -fx-border-insets: 0 0 96px 0;
+}
+
+/* A phone holds four items across a narrow strip: each shrinks to its share of
+   the viewport, and a wider minimum would push the whole shell off the screen. */
+.bp-phone .bottom-nav .nav-item {
+    -fx-font-size: 11px;
+    -fx-padding: 4px 2px;
+    -fx-min-width: 48px;
+    -fx-pref-width: 64px;
+    -fx-max-width: 112px;
+}
+
+.bottom-nav .nav-item:hover { -fx-background-color: transparent; }
+
+.bottom-nav .nav-item:selected, .bottom-nav .nav-item.active {
+    -fx-background-color: -fx-bg-active;
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-weight: bold;
+}
+
+.nav-rail { -fx-border-color: transparent -fx-border-subtle transparent transparent; }
+.nav-rail .nav-item { -fx-background-radius: 12px; -fx-border-radius: 12px; -fx-border-color: transparent; }
+.nav-rail .nav-item.active, .nav-rail .nav-item:selected { -fx-background-color: -fx-bg-active; }
+
+/* ---------- Desktop: side bar, list column, note column ---------- */
+
+.nav-rail.desktop-sidebar {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: transparent -fx-border-subtle transparent transparent;
+    -fx-border-width: 0 1px 0 0;
+    -fx-padding: 16px 10px 14px 10px;
+    -fx-spacing: 2px;
+    -fx-alignment: top-left;
+    -fx-min-width: 232px;
+    -fx-pref-width: 232px;
+    -fx-max-width: 232px;
+}
+.sidebar-head { -fx-padding: 0 6px 12px 6px; }
+.sidebar-vault { -fx-font-family: "Inter SemiBold"; -fx-font-weight: normal; -fx-font-size: 14px; -fx-text-fill: -fx-text-primary; }
+.sidebar-count { -fx-font-size: 12px; -fx-text-fill: -fx-text-muted; }
+.desktop-sidebar .button-primary.sidebar-new { -fx-padding: 9px 12px; -fx-alignment: center; }
+.sidebar-item {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-padding: 8px 10px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-family: "Inter";
+    -fx-font-weight: normal;
+    -fx-font-size: 14px;
+    -fx-cursor: hand;
+}
+.sidebar-item .ui-icon { -fx-background-color: -fx-text-secondary; }
+.sidebar-item:hover { -fx-background-color: -fx-bg-hover; }
+.sidebar-item.active { -fx-background-color: -fx-bg-active; -fx-text-fill: -fx-text-primary; -fx-font-family: "Inter Medium"; }
+.sidebar-item.active .ui-icon { -fx-background-color: -fx-text-primary; }
+.sidebar-keys { -fx-font-size: 11px; -fx-text-fill: -fx-text-muted; }
+
+.workspace-list {
+    -fx-border-color: transparent -fx-border-subtle transparent transparent;
+    -fx-border-width: 0 1px 0 0;
+}
+.workspace-detail { -fx-background-color: -fx-bg-app; }
+/* The note reads at a comfortable width in the middle of its column. */
+.workspace-detail .markdown-editor-host { -fx-max-width: 640px; }
+.workspace-empty-logo { -fx-opacity: 0.35; }
+.workspace-empty-text { -fx-font-size: 14px; -fx-text-fill: -fx-text-muted; }
+
+/* ---------- Note list ---------- */
+
+.notes-list .list-cell {
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    /* A 2px left edge, transparent until the cell is focused, so the ring shifts nothing. */
+    -fx-border-width: 0 0 1px 2px;
+    -fx-border-color: transparent transparent -fx-bg-app transparent;
+    -fx-padding: 15px 24px 15px 22px;
+    /* What the row paints when hovered or selected (see below), and its plain veil. */
+    -fx-cell-sel: -fx-bg-surface;
+    -fx-cell-veil: transparent;
+}
+
+.notes-list .list-cell:empty { -fx-border-color: transparent; }
+.notes-list .list-cell:filled:hover { -fx-background-radius: 0; -fx-background-color: -fx-bg-surface; }
+.notes-list .list-cell:filled:selected { -fx-background-radius: 0; -fx-background-color: -fx-cell-sel; }
+/* The focused row (the one the arrow keys act on) wears a 2px -fx-active edge: about 11:1
+   on -fx-bg-surface in dark and 13:1 in light, 3:1 or better on every folder veil. */
+.notes-list .list-cell:filled:focused { -fx-border-radius: 0; -fx-border-color: transparent transparent -fx-bg-app -fx-active; }
+
+/* The veil of the note's top-level folder; the root has none. Hover wins over it; a selected
+   row keeps it (the focus edge marks the selection). */
+.notes-list .list-cell.folder-none { -fx-background-color: -fx-folder-tint-none; }
+.notes-list .list-cell.folder-0 { -fx-background-color: -fx-folder-tint-0; -fx-cell-veil: -fx-folder-tint-0; -fx-cell-sel: -fx-folder-tint-0; }
+.notes-list .list-cell.folder-1 { -fx-background-color: -fx-folder-tint-1; -fx-cell-veil: -fx-folder-tint-1; -fx-cell-sel: -fx-folder-tint-1; }
+.notes-list .list-cell.folder-2 { -fx-background-color: -fx-folder-tint-2; -fx-cell-veil: -fx-folder-tint-2; -fx-cell-sel: -fx-folder-tint-2; }
+.notes-list .list-cell.folder-3 { -fx-background-color: -fx-folder-tint-3; -fx-cell-veil: -fx-folder-tint-3; -fx-cell-sel: -fx-folder-tint-3; }
+.notes-list .list-cell.folder-4 { -fx-background-color: -fx-folder-tint-4; -fx-cell-veil: -fx-folder-tint-4; -fx-cell-sel: -fx-folder-tint-4; }
+.notes-list .list-cell.folder-5 { -fx-background-color: -fx-folder-tint-5; -fx-cell-veil: -fx-folder-tint-5; -fx-cell-sel: -fx-folder-tint-5; }
+/* Desktop: the row of the note open beside the list, its folder's veil stronger and a thin
+   line of its colour (-fx-open-line). After hover and selection, so it stays marked under the
+   mouse. Focused, the line turns -fx-active all round. */
+.notes-list .list-cell.open-note { -fx-border-width: 1px; -fx-border-radius: 0; -fx-border-color: -fx-open-line; }
+.notes-list .list-cell.open-note:filled:focused { -fx-border-color: -fx-active; }
+.notes-list .list-cell.open-note.folder-none { -fx-background-color: -fx-folder-sel-none; -fx-cell-open: -fx-folder-sel-none; -fx-open-line: -fx-border-strong; }
+.notes-list .list-cell.open-note.folder-0 { -fx-background-color: -fx-folder-sel-0; -fx-cell-open: -fx-folder-sel-0; -fx-open-line: -fx-cat-0; }
+.notes-list .list-cell.open-note.folder-1 { -fx-background-color: -fx-folder-sel-1; -fx-cell-open: -fx-folder-sel-1; -fx-open-line: -fx-cat-1; }
+.notes-list .list-cell.open-note.folder-2 { -fx-background-color: -fx-folder-sel-2; -fx-cell-open: -fx-folder-sel-2; -fx-open-line: -fx-cat-2; }
+.notes-list .list-cell.open-note.folder-3 { -fx-background-color: -fx-folder-sel-3; -fx-cell-open: -fx-folder-sel-3; -fx-open-line: -fx-cat-3; }
+.notes-list .list-cell.open-note.folder-4 { -fx-background-color: -fx-folder-sel-4; -fx-cell-open: -fx-folder-sel-4; -fx-open-line: -fx-cat-4; }
+.notes-list .list-cell.open-note.folder-5 { -fx-background-color: -fx-folder-sel-5; -fx-cell-open: -fx-folder-sel-5; -fx-open-line: -fx-cat-5; }
+/* Muted falls under 4.5:1 on the stronger veil in the dark theme: secondary keeps it. */
+.notes-list .list-cell.open-note .note-meta, .notes-list .list-cell.open-note .note-time,
+.notes-list .list-cell.open-note .note-euro { -fx-text-fill: -fx-text-secondary; }
+.note-cell { -fx-padding: 0; -fx-spacing: 5px; }
+.note-cell .note-title { -fx-font-family: "Inter Medium"; -fx-font-weight: normal; -fx-font-size: 16px; }
+.note-cell .note-snippet { -fx-font-size: 13px; }
+/* Muted keeps 4.5:1 or better on every folder veil, in both themes (4.86 dark, 4.62 light at worst). */
+.note-cell .note-meta { -fx-font-size: 12px; -fx-text-fill: -fx-text-muted; }
+.note-cell .note-time { -fx-font-size: 12px; -fx-text-fill: -fx-text-muted; }
+.note-cell .note-euro { -fx-font-size: 12px; -fx-text-fill: -fx-text-muted; }
+
+/* A dot in the folder's colour before the title; root notes get none. */
+.note-dot {
+    -fx-min-width: 8px; -fx-pref-width: 8px; -fx-max-width: 8px;
+    -fx-min-height: 8px; -fx-pref-height: 8px; -fx-max-height: 8px;
+    -fx-background-radius: 4px;
+    -fx-background-color: transparent;
+}
+.folder-0 .note-dot { -fx-background-color: -fx-cat-0; }
+.folder-1 .note-dot { -fx-background-color: -fx-cat-1; }
+.folder-2 .note-dot { -fx-background-color: -fx-cat-2; }
+.folder-3 .note-dot { -fx-background-color: -fx-cat-3; }
+.folder-4 .note-dot { -fx-background-color: -fx-cat-4; }
+.folder-5 .note-dot { -fx-background-color: -fx-cat-5; }
+/* The colour choices in the "Colour" sheet: a larger dot, and a ring for "no colour". */
+.swatch .swatch-dot {
+    -fx-min-width: 12px; -fx-pref-width: 12px; -fx-max-width: 12px;
+    -fx-min-height: 12px; -fx-pref-height: 12px; -fx-max-height: 12px;
+    -fx-background-radius: 6px;
+}
+.swatch-none .swatch-dot {
+    -fx-border-color: -fx-text-muted;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 6px;
+}
+
+/* ---------- Editor: no frame; a quiet bar, a serif title, round check boxes ---------- */
+
+.editor-title {
+    -fx-font-family: "Inter Medium";
+    -fx-font-weight: normal;
+    -fx-font-size: 14px;
+}
+
+.editor-root .app-bar { -fx-border-color: transparent; }
+.save-status { -fx-text-fill: -fx-text-muted; -fx-font-size: 12px; }
+
+.save-dot {
+    -fx-min-width: 6px; -fx-pref-width: 6px; -fx-max-width: 6px;
+    -fx-min-height: 6px; -fx-pref-height: 6px; -fx-max-height: 6px;
+    -fx-background-radius: 3px;
+    -fx-background-color: -fx-text-muted;
+}
+.save-dot.saved { -fx-background-color: -fx-success; }
+.save-dot.pending { -fx-background-color: -fx-warning; }
+.save-dot.failed { -fx-background-color: -fx-danger; }
+
+/* The document title: 30 px on a phone (1.85em of 16), 38 px on desktop. */
+.bp-desktop .md-h1 { -fx-font-size: 2.375em; }
+
+/* Check box: 20 px, radius 6; done is filled in muted with the tick in the page colour. */
+.task-box {
+    -fx-min-width: 20px; -fx-pref-width: 20px; -fx-max-width: 20px;
+    -fx-min-height: 20px; -fx-pref-height: 20px; -fx-max-height: 20px;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+.reader-task .task-box, .task-checkbox .task-box {
+    -fx-min-width: 20px; -fx-pref-width: 20px; -fx-max-width: 20px;
+    -fx-min-height: 20px; -fx-pref-height: 20px; -fx-max-height: 20px;
+}
+.task-box.checked { -fx-background-color: -fx-text-secondary; -fx-border-color: -fx-text-secondary; }
+.task-check { -fx-background-color: -fx-bg-app; -fx-scale-x: 1.2; -fx-scale-y: 1.2; }
+
+.format-bar { -fx-background-color: -fx-bg-surface; -fx-border-color: -fx-border-subtle transparent transparent transparent; }
+.format-bar .ui-icon { -fx-background-color: -fx-text-secondary; }
+.format-bar .icon-button:hover .ui-icon { -fx-background-color: -fx-text-primary; }
+.format-bar .icon-button:active .ui-icon, .format-bar .icon-button:active:hover .ui-icon { -fx-background-color: -fx-accent-contrast; }
+
+/* ---------- Write mode by blocks ---------- */
+
+.block-area, .block-area .content, .block-area .scroll-pane, .block-area .viewport {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+}
+
+.block-area { -fx-padding: 0; }
+.block-area .scroll-bar { -fx-opacity: 0; -fx-pref-width: 0; -fx-pref-height: 0; }
+.block-area:focused { -fx-border-color: transparent; -fx-background-color: -fx-bg-surface; }
+
+/* Blocks chosen by a long press, and what can be done with them. */
+.block-view.block-selected {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-background-radius: 8px;
+    -fx-border-color: -fx-border-strong;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    /* Around the text, not on it, and without moving anything. */
+    -fx-background-insets: -5 -8 -5 -8;
+    -fx-border-insets: -5 -8 -5 -8;
+}
+
+.block-selection-bar {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-background-radius: 14px;
+    -fx-border-radius: 14px;
+    -fx-border-width: 1px;
+    -fx-border-color: -fx-border-strong;
+    -fx-padding: 4px 4px 4px 14px;
+}
+
+.block-selection-count { -fx-padding: 0 8px 0 0; }
+
+.find-in-note-bar {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: transparent transparent -fx-border-subtle transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 6px 8px;
+    -fx-pref-height: 56px;
+}
+
+.find-in-note-count {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-padding: 0 4px;
+}
+
+/* The two ends of a selection made with the finger in the rich text editor. */
+.touch-handle {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 11px;
+    -fx-border-color: -fx-bg-surface;
+    -fx-border-radius: 11px;
+    -fx-border-width: 2px;
+}
+
+/* ---------- Notes to link, above the keyboard ---------- */
+
+.link-suggestions {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-background-radius: 14px;
+    -fx-border-radius: 14px;
+    -fx-border-width: 1px;
+    -fx-border-color: -fx-border-strong;
+    -fx-padding: 4px;
+}
+
+.link-suggestion {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 15px;
+    -fx-min-height: 44px;
+    -fx-padding: 0 12px;
+    -fx-background-radius: 10px;
+}
+
+.link-suggestion:pressed { -fx-background-color: -fx-bg-active; }
+
+/* ---------- Vault tree ---------- */
+
+.vault-tree { -fx-background-color: -fx-bg-app; }
+
+.vault-tree-scroll, .vault-tree-scroll .viewport { -fx-background-color: transparent; }
+
+.tree-row:hover, .tree-row:pressed { -fx-background-color: -fx-bg-surface; }
+.tree-name { -fx-font-size: 15px; -fx-text-fill: -fx-text-primary; }
+.tree-row .ui-icon { -fx-background-color: -fx-text-secondary; }
+.tree-row .tree-icon { -fx-background-color: -fx-text-primary; }
+
+/* ---------- Search ---------- */
+
+.empty-state .empty-title { -fx-font-weight: bold; }
+
+/* ---------- Settings ---------- */
+
+.settings-page { -fx-padding: 0 0 64px 0; }
+
+/* Sections are rows under a caption, set apart by a hairline: no cards inside the page. */
+.settings-card {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-border-color: -fx-border-subtle transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 20px 0 8px 0;
+    -fx-spacing: 10px;
+}
+
+.settings-card-title { -fx-text-fill: -fx-text-muted; }
+
+/* Stacked actions read as list rows: label on the left, a hairline between, a tint on hover. */
+.settings-action-list { -fx-spacing: 0; }
+.settings-action-list .button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8px;
+    -fx-border-color: transparent transparent -fx-border-subtle transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-border-radius: 0;
+    -fx-padding: 14px 4px;
+    -fx-min-height: 48px;
+}
+.settings-action-list .button:hover, .settings-action-list .button:pressed {
+    -fx-background-color: -fx-bg-hover;
+    -fx-border-color: transparent transparent -fx-border-subtle transparent;
+}
+.settings-action-list .button:last-child { -fx-border-color: transparent; }
+.settings-row .settings-label { -fx-font-family: "Inter Medium"; -fx-font-weight: normal; }
+
+/* ---------- Finance ---------- */
+
+.finance-amount {
+    -fx-font-family: "Thot Figures";
+    -fx-font-weight: normal;
+}
+
+/* The month's figures are a heading and a line of text, not cards. */
+.finance-card {
+    -fx-background-radius: 14px;
+    -fx-border-radius: 14px;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.finance-card .finance-amount {
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+}
+
+.finance-balance { -fx-padding: 12px 0 0 0; }
+.finance-balance .caption { -fx-text-fill: -fx-text-secondary; }
+
+/* Figures have regular and bold only: bold is the nearest to SemiBold. */
+.finance-balance .finance-amount {
+    -fx-font-size: 40px;
+    -fx-font-weight: bold;
+}
+
+.finance-flow { -fx-padding: 2px 0 8px 0; }
+
+.money-in { -fx-text-fill: -fx-money-in; }
+.money-out { -fx-text-fill: -fx-money-out; }
+
+.finance-day-header .finance-amount { -fx-text-fill: -fx-text-secondary; }
+
+.finance-row {
+    -fx-border-color: transparent transparent -fx-border-subtle transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.finance-category-row {
+    -fx-padding: 3px 10px;
+    -fx-background-radius: 8px;
+    -fx-spacing: 10px;
+}
+
+/* More air above a heading than below it. */
+.finance-section-title { -fx-padding: 24px 0 4px 0; }
+#finance-comparison { -fx-text-fill: -fx-text-secondary; -fx-font-size: 13px; -fx-padding: 4px 0 0 0; }
+
+.finance-category-row .finance-amount { -fx-min-width: 80px; -fx-alignment: center-right; -fx-text-alignment: right; }
+
+.category-pct {
+    -fx-text-fill: -fx-text-muted;
+    -fx-font-size: 12px;
+    -fx-min-width: 40px;
+    -fx-alignment: center-right;
+}
+
+.category-swatch {
+    -fx-background-radius: 5px;
+    -fx-min-width: 10px;
+    -fx-min-height: 10px;
+    -fx-pref-width: 10px;
+    -fx-pref-height: 10px;
+    -fx-max-width: 10px;
+    -fx-max-height: 10px;
+}
+
+.category-0 { -fx-background-color: -fx-cat-0; }
+.category-1 { -fx-background-color: -fx-cat-1; }
+.category-2 { -fx-background-color: -fx-cat-2; }
+.category-3 { -fx-background-color: -fx-cat-3; }
+.category-4 { -fx-background-color: -fx-cat-4; }
+.category-5 { -fx-background-color: -fx-cat-5; }
+
+.category-row-0 { -fx-background-color: -fx-folder-tint-0; }
+.category-row-1 { -fx-background-color: -fx-folder-tint-1; }
+.category-row-2 { -fx-background-color: -fx-folder-tint-2; }
+.category-row-3 { -fx-background-color: -fx-folder-tint-3; }
+.category-row-4 { -fx-background-color: -fx-folder-tint-4; }
+.category-row-5 { -fx-background-color: -fx-folder-tint-5; }
+
+/* A budget is a row like a category: name and amounts, then a thin bar. No card. */
+.budget-card {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 4px 10px 6px 10px;
+    -fx-spacing: 6px;
+}
+
+.budget-track {
+    -fx-background-color: -fx-border-strong;
+    -fx-background-radius: 2px;
+    -fx-min-height: 4px;
+    -fx-pref-height: 4px;
+    -fx-max-height: 4px;
+}
+
+.budget-fill {
+    -fx-background-color: -fx-active;
+    -fx-background-radius: 2px;
+}
+
+.budget-fill.over { -fx-background-color: -fx-money-out; }
+
+/* ---------- Image viewer: dark in either theme, as a photo wants ---------- */
+
+.image-viewer-toolbar .icon-button, .image-viewer-footer .button {
+    -fx-background-color: -fx-viewer-control;
+    -fx-border-color: -fx-viewer-line;
+    -fx-text-fill: -fx-viewer-text;
+}
+
+.image-viewer-toolbar .icon-button .ui-icon { -fx-background-color: -fx-viewer-text; }
+
+.image-viewer, .theme-light .image-viewer { -fx-background-color: -fx-viewer-bg; }
+
+.image-viewer-toolbar {
+    -fx-background-color: -fx-viewer-bar;
+    -fx-border-color: transparent transparent -fx-viewer-line transparent;
+}
+
+.image-viewer-footer {
+    -fx-background-color: -fx-viewer-bar;
+    -fx-border-color: -fx-viewer-line transparent transparent transparent;
+}
+
+.image-viewer-toolbar .label { -fx-text-fill: -fx-viewer-text; }
+.image-zoom-label, .image-viewer-footer .image-caption { -fx-text-fill: -fx-viewer-text-dim; }
+.image-viewer-footer .button { -fx-text-fill: -fx-viewer-text; -fx-border-color: -fx-viewer-line; }
+
+/* ---------- Overlays: raised surfaces with one soft shadow ---------- */
+
+.dialog, .palette {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 14px;
+    -fx-border-radius: 14px;
+    -fx-border-width: 1px;
+    -fx-border-color: -fx-border-subtle;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 24, 0, 0, 8);
+}
+
+.context-menu, .combo-box-popup .list-view {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-border-color: -fx-border-subtle;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 24, 0, 0, 8);
+}
+
+.tooltip {
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-border-width: 1px;
+    -fx-border-color: -fx-border-subtle;
+}
+
+.dialog-title { -fx-font-family: "Inter SemiBold"; -fx-font-weight: normal; }
+
+.menu-item:focused, .menu-item:hover { -fx-background-color: -fx-bg-elevated; }
+.combo-box-popup .list-cell:hover, .combo-box-popup .list-cell:filled:selected { -fx-background-color: -fx-bg-elevated; }
+.palette-row:hover, .palette-row.selected, .sheet-item:hover { -fx-background-color: -fx-bg-elevated; }
+
+.bottom-sheet {
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 18px 18px 0 0;
+    -fx-border-radius: 18px 18px 0 0;
+    -fx-border-width: 1px 0 0 0;
+    -fx-border-color: -fx-border-subtle;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 24, 0, 0, -6);
+}
+
+.toast, .banner {
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+}
+
+.toast { -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 16, 0, 0, 6); }
+
+/* ---------- Sync ---------- */
+
+.sync-code {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-weight: 600;
+    -fx-font-size: 44px;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.sync-device-row {
+    -fx-padding: 8px 0 8px 0;
+    -fx-border-color: transparent transparent -fx-border-subtle transparent;
+}
+
+/* ---------- Splash and welcome ---------- */
+
+.splash-root {
+    -fx-background-color: -fx-bg-app;
+    -fx-alignment: center;
+}
+
+.welcome-mark {
+    -fx-max-width: 56px;
+    -fx-min-height: 56px;
+    -fx-pref-height: 56px;
+    -fx-background-radius: 14px;
+}
+
+.welcome-mark .label {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: normal;
+    -fx-font-size: 16px;
+    -fx-text-fill: -fx-accent-contrast;
+}
+
+.welcome-subtitle { -fx-font-size: 16px; }
+
+/* The command palette's field is a line under the list's title, not a box. */
+.palette-input, .palette-input:focused {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-border-width: 0 0 1px 0;
+    -fx-border-color: transparent transparent -fx-border-subtle transparent;
+}
+
+.palette-input:focused { -fx-border-color: transparent transparent -fx-border-strong transparent; }
+
+/* ---------- Lock screen PIN field: filled, no heavy border ---------- */
+
+.text-field.lock-pin, .text-field.lock-pin:focused {
+    -fx-font-size: 24px;
+    -fx-alignment: center;
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 14px;
+    -fx-border-width: 1px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 14px;
+}
+
+.text-field.lock-pin:focused { -fx-border-color: -fx-accent; }

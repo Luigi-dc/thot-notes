@@ -1,0 +1,15 @@
+Thot Text (ThotText-Regular.ttf, ThotText-Bold.ttf) and Thot Mono
+(ThotMono-Regular.ttf)
+
+These fonts are Modified Versions, built by scripts/build-emoji-fonts.py:
+
+  Thot Text  = Inter Regular and Bold  + Noto Emoji glyphs
+  Thot Mono  = JetBrains Mono Regular + Noto Emoji glyphs
+
+Only codepoints missing from the base font were added from Noto Emoji.
+They are not the original fonts and therefore carry a different family name.
+They are distributed under the SIL Open Font License 1.1, like their sources:
+
+  Inter          - see INTER-LICENSE.txt
+  JetBrains Mono - see JETBRAINS-MONO-LICENSE.txt
+  Noto Emoji     - see NOTO-EMOJI-LICENSE.txt

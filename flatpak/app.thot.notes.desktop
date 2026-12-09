@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Thot
+GenericName=Markdown Knowledge Base
+Comment=Local-first Markdown notes, tasks and wikilinks
+Exec=thot %U
+Icon=app.thot.notes
+Terminal=false
+Categories=Office;Utility;
+Keywords=markdown;notes;wiki;tasks;knowledge;
+StartupWMClass=app.thot.desktop.DesktopLauncher

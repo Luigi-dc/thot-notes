@@ -1,0 +1,47 @@
+name: 'Thot Flatpak'
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+
+jobs:
+  flatpak:
+    name: 'Build Flatpak bundle'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Install icon renderer
+        run: python3 -m pip install --user pillow
+
+      - name: Install flatpak + flatpak-builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+
+      - name: Install GNOME runtime + SDK
+        run: |
+          flatpak remote-add --user --if-not-exists flathub \
+            https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub \
+            org.gnome.Platform//50 org.gnome.Sdk//50
+
+      - name: Build Flatpak
+        # package-flatpak.sh stages the jlink payload, validates the manifest
+        # and metadata, then runs flatpak-builder and bundles the result.
+        run: ./scripts/package-flatpak.sh
+
+      - name: Upload Flatpak bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: thot-flatpak
+          path: dist/*.flatpak

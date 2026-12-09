@@ -135,11 +135,41 @@ public final class SettingsScreen implements Screen {
         // Keyboard shortcuts mean nothing on a phone.
         if (!app.thot.platform.Platform.isMobile()) page.getChildren().add(shortcutsCard());
         page.getChildren().add(aboutCard());
+        if (app.thot.platform.Platform.isMobile()) bareSwitches();
+    }
+
+    /**
+     * On the phone a check box is a switch on the right of its row, whose label already says what
+     * it does: its own text goes, and stays as what a screen reader says.
+     */
+    private void bareSwitches() {
+        for (RowParts parts : rows) {
+            // Only a switch that is the row's whole control: beside a number or a note its own
+            // text says more than the row's label.
+            if (!(parts.control() instanceof CheckBox)) continue;
+            for (Node node : parts.holder().lookupAll(".check-box")) {
+                CheckBox box = (CheckBox) node;
+                String name = box.getAccessibleText();
+                if (name == null || name.isBlank()) name = box.getText();
+                if ((name == null || name.isBlank()) && !parts.text().getChildren().isEmpty()
+                        && parts.text().getChildren().get(0) instanceof Label label) name = label.getText();
+                box.setAccessibleText(name);
+                box.setText(null);
+            }
+        }
     }
 
     /* ------------------------------------------------------------------ */
     /* Cards                                                               */
     /* ------------------------------------------------------------------ */
+
+    /** The "Glass effect" switch, on mobile; null on desktop. */
+    private CheckBox glassSwitch;
+
+    /** On when the pill is frosted: a phone found too slow shows plain glass, so the switch reads off. */
+    private boolean glassShown() {
+        return context.settings().glassEffect() && !context.settings().glassSlowDevice();
+    }
 
     private VBox appearanceCard() {
         themeBox = combo(List.of(
@@ -188,12 +218,29 @@ public final class SettingsScreen implements Screen {
             shell.showToast(context.i18n().t("settings.saved"), false);
         });
 
-        VBox card = card("settings.appearance",
-                row("settings.theme", "settings.themeHint", themeBox),
-                row("settings.language", "settings.languageHint", languageBox),
-                languageNote,
-                row("settings.reducedMotion", null, motionBox));
-        registerFilter(card, "settings.appearance settings.theme settings.language settings.reducedMotion");
+        List<Node> rows = new ArrayList<>();
+        rows.add(row("settings.theme", "settings.themeHint", themeBox));
+        if (app.thot.platform.Platform.isMobile()) {
+            // The floating pill's frosted glass; off, or on a phone found too slow, it is plain glass.
+            CheckBox glass = new CheckBox();
+            glass.setId("settings-glass-effect");
+            glass.setMinHeight(44);
+            glassSwitch = glass;
+            glass.setSelected(glassShown());
+            glass.setAccessibleText(context.i18n().t("settings.glassEffect"));
+            glass.setOnAction(event -> {
+                if (refreshing) return;
+                context.settings().setGlassEffect(glass.isSelected());
+                context.settings().save();
+                shell.applyGlassSetting();
+            });
+            rows.add(row("settings.glassEffect", "settings.glassEffectHint", glass));
+        }
+        rows.add(row("settings.language", "settings.languageHint", languageBox));
+        rows.add(languageNote);
+        rows.add(row("settings.reducedMotion", null, motionBox));
+        VBox card = card("settings.appearance", rows.toArray(Node[]::new));
+        registerFilter(card, "settings.appearance settings.theme settings.glassEffect settings.language settings.reducedMotion");
         return card;
     }
 
@@ -852,6 +899,8 @@ public final class SettingsScreen implements Screen {
         title.getStyleClass().add("settings-card-title");
         VBox body = new VBox(2, content);
         body.getStyleClass().add("settings-card-body");
+        // JavaFX CSS has no :first-child: the first row is marked, so no line runs above it.
+        if (content.length > 0) content[0].getStyleClass().add("first");
         card.getChildren().addAll(title, body);
         return card;
     }
@@ -1089,7 +1138,12 @@ public final class SettingsScreen implements Screen {
         boolean phone = breakpoint == Breakpoint.PHONE;
         header.setPadding(new Insets(18, phone ? 12 : 18, 10, phone ? 12 : 18));
         for (RowParts parts : rows) {
-            if (phone) {
+            // On the phone in the pill's style a short control (a switch, a drop-down, a value)
+            // stays on its label's line; a field or a set of buttons still goes below.
+            boolean compact = app.thot.platform.Platform.isMobile() && (parts.control() instanceof CheckBox
+                    || parts.control() instanceof ComboBox<?> || parts.control() instanceof Label
+                    || parts.control() instanceof javafx.scene.control.Spinner<?>);
+            if (phone && !compact) {
                 parts.line().getChildren().clear();
                 parts.holder().getChildren().setAll(parts.text(), parts.control());
                 parts.holder().setSpacing(6);
@@ -1104,6 +1158,11 @@ public final class SettingsScreen implements Screen {
                 parts.holder().setAlignment(Pos.TOP_LEFT);
                 parts.line().setAlignment(Pos.CENTER_LEFT);
                 HBox.setHgrow(parts.text(), Priority.ALWAYS);
+            }
+            if (compact) {
+                if (parts.control() instanceof ComboBox<?> box) box.setPrefWidth(150);
+                if (parts.control() instanceof Region region) region.setMaxWidth(Region.USE_PREF_SIZE);
+                continue;
             }
             if (parts.control() instanceof Region region) {
                 // The pixel face is wider than the reading face used elsewhere,
@@ -1131,6 +1190,12 @@ public final class SettingsScreen implements Screen {
     }
 
     public void refreshControls() {
+        if (glassSwitch != null) {
+            boolean was = refreshing;
+            refreshing = true;
+            glassSwitch.setSelected(glassShown());
+            refreshing = was;
+        }
         if (refreshing) return;
         refreshing = true;
         try {

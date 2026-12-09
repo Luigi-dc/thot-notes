@@ -19,3 +19,9 @@ docs/Finanze/
 .tools/
 .aistudio/
 META-INF/
+
+# Brainstorming mockups
+.superpowers/
+
+# Impeccable design hook cache
+.impeccable/hook.cache.json

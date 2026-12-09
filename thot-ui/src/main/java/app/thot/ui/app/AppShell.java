@@ -85,6 +85,32 @@ public final class AppShell extends StackPane {
     private final javafx.scene.control.Label sidebarCount = new javafx.scene.control.Label();
     private final DesktopWorkspace workspace;
     private final HBox bottomNav = new HBox(2);
+    /** On a phone or tablet app, the bottom navigation is this floating pill instead of bottomNav and fab. */
+    private final boolean mobile = app.thot.platform.Platform.isMobile();
+    private app.thot.ui.nav.GlassPill pill;
+    /** In the pill, Graph stands in Finance's place while Finance is hidden: never a hole beside the +. */
+    private Button pillGraph;
+    /** The card the pill's + opens, on mobile. */
+    private app.thot.ui.nav.PlusMenu plusMenu;
+    private Button pillPlus;
+    private app.thot.ui.nav.GlassBackdrop glassBackdrop;
+    /**
+     * The blur's measured cost: over 12 ms a picture (median of 30), the phone gets plain glass.
+     * Measured on a Galaxy S25 Ultra: 6.4 ms a picture, nearly all of it the snapshot; pictures are
+     * at most ten a second, so 12 ms only trips on a phone about twice as slow.
+     * One budget per screen: a long page (Settings measured 13-14 ms) goes plain by itself, for
+     * this session; only Notes, the main page, can mark the phone slow for good.
+     */
+    private final java.util.Map<Route, app.thot.ui.nav.FrameBudget> glassBudgets = new java.util.EnumMap<>(Route.class);
+    /** Screens found too heavy for the blur in this session. */
+    private final java.util.Set<Route> heavyRoutes = java.util.EnumSet.noneOf(Route.class);
+    /** With -Dthot.glass.debug=true, the blur's median time shows above the pill. */
+    private javafx.scene.control.Label glassDebug;
+    private final javafx.beans.value.ChangeListener<Boolean> glassStateListener = (o, was, now) -> refreshPill();
+    /** Only opening or closing the keyboard changes the chrome: not every step of its height. */
+    private final javafx.beans.value.ChangeListener<Number> keyboardListener = (o, oldHeight, height) -> {
+        if ((oldHeight.doubleValue() > 0) != (height.doubleValue() > 0)) applyChrome();
+    };
     /** Floating "new" button over the phone and tablet screens. */
     private final Button fab = new Button();
     private final Map<Route, Screen> screens = new EnumMap<>(Route.class);
@@ -116,12 +142,14 @@ public final class AppShell extends StackPane {
         this.overlays = new OverlayHost(context.i18n(), context.settings(), () -> breakpoint);
         this.workspace = new DesktopWorkspace(context.i18n().t("workspace.empty"));
         getStyleClass().add("app-root");
+        // Set once, never toggled: the phone's page styles hang from it (has-pill goes with the keyboard).
+        if (mobile) getStyleClass().add("mobile-ui");
         setMinSize(320, 420);
         frame.getStyleClass().add("app-frame");
         screenHost.getStyleClass().add("screen-host");
         frame.setCenter(screenHost);
         frame.setLeft(rail);
-        frame.setBottom(bottomNav);
+        if (!mobile) frame.setBottom(bottomNav);
         buildNavigation();
         buildSidebar();
         buildFab();
@@ -129,7 +157,16 @@ public final class AppShell extends StackPane {
         lockHost.setVisible(false);
         lockHost.setManaged(false);
         // The floating button sits above the frame but under the lock screen and the overlays.
-        getChildren().addAll(frame, fab, lockHost, overlays);
+        getChildren().add(frame);
+        if (plusMenu != null) getChildren().add(plusMenu);
+        if (pill != null) getChildren().add(pill);
+        if (glassDebug != null) getChildren().add(glassDebug);
+        getChildren().addAll(fab, lockHost, overlays);
+        if (mobile) {
+            app.thot.ui.platform.AndroidImeInsets.keyboardHeight().addListener(keyboardListener);
+            app.thot.ui.platform.AndroidPowerSave.powerSave().addListener(glassStateListener);
+            app.thot.ui.platform.AndroidVisibility.hidden().addListener(glassStateListener);
+        }
 
         widthProperty().addListener((observable, oldWidth, newWidth) -> {
             Breakpoint next = Breakpoint.of(newWidth.doubleValue());
@@ -146,6 +183,7 @@ public final class AppShell extends StackPane {
                     updateWindowTitle();
                     if (context.isLocked() && lockScreen != null) lockScreen.pinField().requestFocus();
                 });
+                if (glassBackdrop != null) glassBackdrop.install(scene);
                 installShortcuts(scene);
                 installActivityTracking(scene);
                 scene.focusOwnerProperty().addListener((o, oldFocus, focus) -> followFocus(focus));
@@ -194,6 +232,156 @@ public final class AppShell extends StackPane {
         bottomSettings.getStyleClass().add("nav-settings");
         // "Impostazioni" does not fit a fifth of a phone.
         bottomSettings.setText(context.i18n().t("nav.settingsShort"));
+        if (mobile) buildPill();
+    }
+
+    private void buildPill() {
+        Button notes = navButton(Route.NOTES, Feather.FILE_TEXT, "nav.notes", false);
+        Button search = navButton(Route.SEARCH, Feather.SEARCH, "nav.search", false);
+        Button finance = navButton(Route.FINANCE, Feather.CREDIT_CARD, "nav.finance", false);
+        Button settings = navButton(Route.SETTINGS, Feather.SETTINGS, "nav.settings", false);
+        pillGraph = navButton(Route.GRAPH, Feather.SHARE_2, "nav.graph", false);
+        pillGraph.setId("pill-graph");
+        Button plus = new Button();
+        plus.setGraphic(Ui.icon(Feather.PLUS, 24));
+        plus.setAccessibleText(context.i18n().t("nav.new"));
+        plus.setTooltip(new Tooltip(context.i18n().t("nav.new")));
+        plus.setOnAction(event -> togglePlusMenu());
+        pillPlus = plus;
+        plusMenu = new app.thot.ui.nav.PlusMenu(PILL_BOTTOM + PILL_HEIGHT);
+        plusMenu.setOnOpenChanged(this::turnPlus);
+        pill = new app.thot.ui.nav.GlassPill(List.of(notes, search), plus, List.of(finance, pillGraph, settings));
+        StackPane.setAlignment(pill, Pos.BOTTOM_CENTER);
+        StackPane.setMargin(pill, new javafx.geometry.Insets(0, 0, PILL_BOTTOM, 0));
+        pill.setVisible(false);
+        // The + stays at the centre of the screen whatever the pill holds: the pill moves instead.
+        pill.widthProperty().addListener((observable, oldWidth, width) -> centrePlus());
+        glassBackdrop = new app.thot.ui.nav.GlassBackdrop(pill, screenHost,
+                () -> getStyleClass().contains("theme-light") ? "light" : "dark");
+        glassBackdrop.setTimingListener(this::glassTimed);
+        if (Boolean.getBoolean("thot.glass.debug")) {
+            glassDebug = new javafx.scene.control.Label();
+            glassDebug.setId("glass-debug");
+            glassDebug.getStyleClass().add("caption");
+            glassDebug.setMouseTransparent(true);
+            StackPane.setAlignment(glassDebug, Pos.BOTTOM_CENTER);
+            StackPane.setMargin(glassDebug, new javafx.geometry.Insets(0, 0, PILL_BOTTOM + PILL_HEIGHT + 6, 0));
+        }
+    }
+
+    private app.thot.ui.nav.FrameBudget glassBudget() {
+        Route route = currentRoute == null ? Route.NOTES : currentRoute;
+        return glassBudgets.computeIfAbsent(route, r -> new app.thot.ui.nav.FrameBudget(30, 12_000_000));
+    }
+
+    private void glassTimed(long nanos) {
+        app.thot.ui.nav.FrameBudget glassBudget = glassBudget();
+        if (glassBudget.record(nanos) && glassDebug == null) {
+            Route route = currentRoute == null ? Route.NOTES : currentRoute;
+            if (route == Route.NOTES) {
+                context.settings().setGlassSlowDevice(true);
+                // Android kills the app rather than closing it: the verdict is saved now.
+                context.settings().save();
+            } else {
+                heavyRoutes.add(route);
+            }
+            refreshPill();
+        }
+        if (glassDebug != null) {
+            glassDebug.setText(String.format(java.util.Locale.ROOT, "glass %.2f ms · snap %.2f · blur %.2f%s",
+                    glassBudget.medianNanos() / 1e6, glassBackdrop.lastSnapshotNanos() / 1e6,
+                    glassBackdrop.lastBlurNanos() / 1e6, glassBudget.exceeded() ? " (over budget)" : ""));
+        }
+    }
+
+    /** The pill's blur, on mobile; null on desktop. */
+    public app.thot.ui.nav.GlassBackdrop glassBackdrop() {
+        return glassBackdrop;
+    }
+
+    private static final double PILL_BOTTOM = 22;
+    private static final double PILL_HEIGHT = 62;
+
+    private void centrePlus() {
+        if (pill == null) return;
+        pill.applyCss();
+        pill.layout();
+        pill.setTranslateX(-pill.plusCentreOffset());
+    }
+
+    /** Opens the + card above the pill, or closes it if it is open. */
+    private void togglePlusMenu() {
+        if (plusMenu == null) return;
+        if (plusMenu.isOpen()) {
+            plusMenu.close();
+            return;
+        }
+        if (context.isLocked()) return;
+        if (!context.hasVault()) {
+            showWelcome();
+            return;
+        }
+        var i18n = context.i18n();
+        List<app.thot.ui.nav.PlusMenu.Action> actions = new ArrayList<>();
+        actions.add(new app.thot.ui.nav.PlusMenu.Action(i18n.t("nav.newNote"), i18n.t("nav.newNoteHint"),
+                Ui.icon(Feather.FILE_TEXT, 19), this::newNote));
+        if (context.isFinanceVisible()) {
+            actions.add(new app.thot.ui.nav.PlusMenu.Action(i18n.t("nav.newTransaction"), i18n.t("nav.newTransactionHint"),
+                    app.thot.ui.nav.LineIcon.of(app.thot.ui.nav.LineIcon.EURO_COIN, 19), this::showFinanceQuickAdd));
+        }
+        plusMenu.open(actions, screenHost, pill.isPlain(), getStyleClass().contains("theme-light"));
+    }
+
+    /** The + turns into a × while its card is open. */
+    private void turnPlus(boolean open) {
+        if (pillPlus == null) return;
+        double to = open ? 45 : 0;
+        if (context.settings().reducedMotion()) {
+            pillPlus.setRotate(to);
+            return;
+        }
+        javafx.animation.RotateTransition turn = new javafx.animation.RotateTransition(javafx.util.Duration.millis(220), pillPlus);
+        turn.setToAngle(to);
+        turn.play();
+    }
+
+    /** Whether the floating pill is on screen now (mobile only). */
+    public boolean pillShown() {
+        return pill != null && pill.isVisible();
+    }
+
+    /** Told by a screen whose content changed without a scroll (a drawing, another month). */
+    public void glassContentChanged() {
+        if (glassBackdrop != null) glassBackdrop.invalidate();
+    }
+
+    /** Applies the "Glass effect" setting to the pill now. */
+    public void applyGlassSetting() {
+        glassBudgets.clear();
+        heavyRoutes.clear();
+        refreshPill();
+    }
+
+    /** Shows or hides the pill, and picks blurred or plain glass, for the current screen and state. */
+    public void refreshPill() {
+        if (pill == null) return;
+        boolean nav = currentScreen != null && currentScreen.showNavigation(breakpoint);
+        boolean shown = nav && breakpoint != Breakpoint.DESKTOP && !context.isLocked()
+                && app.thot.ui.platform.AndroidImeInsets.keyboardHeight().get() <= 0;
+        boolean wasShown = pill.isVisible();
+        pill.setVisible(shown);
+        if (!shown && plusMenu != null) plusMenu.close();
+        var settings = context.settings();
+        pill.setPlain(currentRoute == Route.EDITOR
+                || !settings.glassEffect()
+                || (glassDebug == null && (settings.glassSlowDevice() || heavyRoutes.contains(currentRoute)))
+                || app.thot.ui.platform.AndroidPowerSave.powerSave().get()
+                || app.thot.ui.platform.AndroidVisibility.hidden().get()
+                || context.isLocked());
+        if (shown && !wasShown && glassBackdrop != null) glassBackdrop.invalidate();
+        getStyleClass().remove("has-pill");
+        if (shown) getStyleClass().add("has-pill");
+        centrePlus();
     }
 
     private void buildFab() {
@@ -211,7 +399,8 @@ public final class AppShell extends StackPane {
     }
 
     private void updateFloatingInsets() {
-        double bar = bottomNav.isVisible() ? bottomNav.getHeight() : 0;
+        double bar = mobile ? (pillShown() ? PILL_BOTTOM + PILL_HEIGHT : 0)
+                : bottomNav.isVisible() ? bottomNav.getHeight() : 0;
         StackPane.setMargin(fab, new javafx.geometry.Insets(0, 20, 20 + bar, 0));
         // Toasts rise above the bar and, when it is showing, above the floating button too.
         overlays.setToastBottomInset(24 + bar + (fab.isVisible() ? 56 + 12 : 0));
@@ -482,6 +671,8 @@ public final class AppShell extends StackPane {
      * for, gets onShown even when it was already there, as it always has.
      */
     private void place(Screen activated) {
+        if (plusMenu != null) plusMenu.close();
+        if (glassBackdrop != null) glassBackdrop.invalidate();
         boolean split = split();
         List<Screen> next = new ArrayList<>();
         if (split) {
@@ -596,9 +787,10 @@ public final class AppShell extends StackPane {
         sidebar.setVisible(sidebarVisible);
         sidebar.setManaged(sidebarVisible);
         if (sidebarVisible) refreshSidebar();
-        bottomNav.setVisible(bottomVisible);
-        bottomNav.setManaged(bottomVisible);
-        boolean fabVisible = nav && !desktop && !context.isLocked()
+        bottomNav.setVisible(bottomVisible && !mobile);
+        bottomNav.setManaged(bottomVisible && !mobile);
+        refreshPill();
+        boolean fabVisible = !mobile && nav && !desktop && !context.isLocked()
                 && (currentRoute == Route.NOTES || currentRoute == Route.SEARCH || currentRoute == Route.FINANCE);
         fab.setVisible(fabVisible);
         getStyleClass().remove("has-fab");
@@ -673,7 +865,9 @@ public final class AppShell extends StackPane {
 
     /** Android's Back, which reaches JavaFX as Escape. */
     public void goBack() {
-        if (context.isLocked()) {
+        if (plusMenu != null && plusMenu.isOpen()) {
+            plusMenu.close();
+        } else if (context.isLocked()) {
             AndroidBack.leaveApp();
         } else if (overlays.isOpen()) {
             overlays.close();
@@ -1447,6 +1641,11 @@ public final class AppShell extends StackPane {
             button.setVisible(visible);
             button.setManaged(visible);
         }
+        if (pillGraph != null) {
+            pillGraph.setVisible(!visible);
+            pillGraph.setManaged(!visible);
+        }
+        centrePlus();
         if (!visible && currentRoute == Route.FINANCE && !context.isLocked()) {
             showNotes();
         }
@@ -1650,6 +1849,10 @@ public final class AppShell extends StackPane {
     public void shutdown() {
         if (disposed) return;
         disposed = true;
+        app.thot.ui.platform.AndroidImeInsets.keyboardHeight().removeListener(keyboardListener);
+        app.thot.ui.platform.AndroidPowerSave.powerSave().removeListener(glassStateListener);
+        app.thot.ui.platform.AndroidVisibility.hidden().removeListener(glassStateListener);
+        if (glassBackdrop != null) glassBackdrop.uninstall();
         if (autoLockTimer != null) autoLockTimer.stop();
         if (sync != null) sync.close();
         closeEditor();

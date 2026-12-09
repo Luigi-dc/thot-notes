@@ -33,6 +33,7 @@ public final class AndroidVisibility {
     private static boolean hidden;
     private static TextInputControl parked;
     private static Consumer<Boolean> listener;
+    private static final javafx.beans.property.ReadOnlyBooleanWrapper HIDDEN = new javafx.beans.property.ReadOnlyBooleanWrapper(false);
 
     private AndroidVisibility() {}
 
@@ -49,11 +50,22 @@ public final class AndroidVisibility {
             }
             if (nowHidden == hidden) return;
             hidden = nowHidden;
+            HIDDEN.set(hidden);
             if (hidden) park(scene); else { unpark(scene); redrawSoon(scene); }
             if (listener != null) listener.accept(hidden);
         }));
         poll.setCycleCount(Animation.INDEFINITE);
         poll.play();
+    }
+
+    /** True while Thot is in the background. */
+    public static javafx.beans.property.ReadOnlyBooleanProperty hidden() {
+        return HIDDEN.getReadOnlyProperty();
+    }
+
+    /** For tests: as if Thot had gone to the background (true) or come back (false). */
+    public static void setHiddenForTest(boolean nowHidden) {
+        HIDDEN.set(nowHidden);
     }
 
     /** Called on the JavaFX thread with true when the app hides, false when it is back. */

@@ -22,6 +22,15 @@
   </description>
   <launchable type="desktop-id">app.thot.notes.desktop</launchable>
   <releases>
+    <release version="2.2.1" date="2026-12-08">
+      <description>
+        <p>
+          A glass navigation pill on phones, Finance, Settings and Search
+          laid out as cards on mobile, searched words marked in result
+          previews, and Android support for 16 KB memory pages.
+        </p>
+      </description>
+    </release>
     <release version="2.2.0" date="2026-12-03">
       <description>
         <p>

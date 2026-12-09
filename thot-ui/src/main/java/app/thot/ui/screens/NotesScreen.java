@@ -478,6 +478,12 @@ public final class NotesScreen implements Screen {
             title.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(title, Priority.ALWAYS);
             dot.getStyleClass().add("note-dot");
+            // The dot hangs in the row's left margin: every title starts on its preview's line,
+            // whether its folder has a colour or not.
+            dot.setManaged(false);
+            dot.resize(8, 8);
+            dot.setLayoutX(-14);
+            dot.layoutYProperty().bind(head.heightProperty().subtract(8).divide(2));
             time.getStyleClass().add("note-time");
             time.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
             euro.getStyleClass().add("note-euro");

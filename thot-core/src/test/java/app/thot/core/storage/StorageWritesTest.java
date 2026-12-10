@@ -50,6 +50,17 @@ class StorageWritesTest {
     }
 
     @Test
+    void filesOfOtherToolsAreNotTouched() throws IOException {
+        MemoryVaultStorage s = new MemoryVaultStorage(temp);
+        VaultStorageContract.write(s, ".git/objects/pack.tmp.3", "git");
+        VaultStorageContract.write(s, "web/node_modules/a.js.tmp.1.ok", "npm");
+        StorageWrites.recover(s);
+        assertEquals("git", s.readString(".git/objects/pack.tmp.3"));
+        assertEquals("npm", s.readString("web/node_modules/a.js.tmp.1.ok"));
+        assertFalse(s.exists("web/node_modules/a.js"));
+    }
+
+    @Test
     void crashAfterTempLeavesRecoverableFile() throws IOException {
         MemoryVaultStorage s = new MemoryVaultStorage(temp);
         // The process died while rewriting nota.md: the complete copy is marked .ok.

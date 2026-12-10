@@ -144,6 +144,8 @@ public final class SyncService implements Closeable {
         nearby.put(peer.deviceId(), new Nearby(peer, System.currentTimeMillis()));
     }
 
+    private final java.util.Map<Thread, Socket> sessions = new java.util.concurrent.ConcurrentHashMap<>();
+
     int port() {
         return server.getLocalPort();
     }
@@ -157,13 +159,31 @@ public final class SyncService implements Closeable {
     }
 
     @Override
-    public synchronized void close() {
-        running = false;
-        if (discovery != null) discovery.close();
-        try {
-            if (server != null) server.close();
-        } catch (IOException ignored) {
-            // Closing anyway.
+    public void close() {
+        synchronized (this) {
+            running = false;
+            if (discovery != null) discovery.close();
+            try {
+                if (server != null) server.close();
+            } catch (IOException ignored) {
+                // Closing anyway.
+            }
+        }
+        // A session still running would go on writing into the vault (sync/incoming) after close.
+        sessions.forEach((thread, socket) -> {
+            try {
+                socket.close();
+            } catch (IOException ignored) {
+                // Closing anyway.
+            }
+        });
+        for (Thread thread : sessions.keySet()) {
+            try {
+                thread.join(5_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
         }
     }
 
@@ -421,9 +441,17 @@ public final class SyncService implements Closeable {
         while (running) {
             try {
                 Socket socket = server.accept();
-                Thread handler = new Thread(() -> handle(socket), "thot-sync-incoming");
+                Thread handler = new Thread(() -> {
+                    try {
+                        handle(socket);
+                    } finally {
+                        sessions.remove(Thread.currentThread());
+                    }
+                }, "thot-sync-incoming");
                 handler.setDaemon(true);
+                sessions.put(handler, socket);
                 handler.start();
+                if (!running) socket.close(); // close() ran between accept and put
             } catch (IOException e) {
                 if (!running) return;
             }

@@ -40,4 +40,14 @@ class SafPickerTest {
                 SafPicker.initialUriFor(Path.of("/storage/emulated/0/Documents/Thot/Il mio vault")));
         assertEquals(Optional.empty(), SafPicker.initialUriFor(Path.of("/data/user/0/thot.notes/Vault")));
     }
+
+    @Test
+    void aFolderOnTheSdCardKeepsItsVolume() {
+        String tree = "content://com.android.externalstorage.documents/tree/1A2B-3C4D%3ANote";
+        assertEquals(java.nio.file.Path.of("/storage/1A2B-3C4D/Note"), SafPicker.storagePath(tree));
+        assertEquals(java.nio.file.Path.of("/storage/emulated/0/Documents/Thot"), SafPicker.storagePath(
+                "content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FThot"));
+        assertEquals(java.util.Optional.of("content://com.android.externalstorage.documents/document/1A2B-3C4D%3ANote"),
+                SafPicker.initialUriFor(java.nio.file.Path.of("/storage/1A2B-3C4D/Note")));
+    }
 }

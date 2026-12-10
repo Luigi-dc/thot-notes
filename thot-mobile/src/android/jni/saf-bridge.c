@@ -12,13 +12,15 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <errno.h>
+#include <pthread.h>
 #include <android/log.h>
 
 #define TAG "ThotSaf"
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
 
 static JavaVM *art;
-static jobject activity;   /* ART global ref */
+static jobject activity;   /* ART global ref to the application context (outlives any activity) */
+static pthread_mutex_t init_lock = PTHREAD_MUTEX_INITIALIZER;
 static jclass saf;         /* ART global ref to com.thot.android.ThotSaf */
 
 static void *substrate_symbol(const char *name) {
@@ -41,12 +43,22 @@ static JNIEnv *art_env(int *attached) {
         if ((*art)->AttachCurrentThread(art, &env, NULL) != JNI_OK) return NULL;
         *attached = 1;
     }
-    if (!saf) {
+    pthread_mutex_lock(&init_lock);
+    if (!saf && (*env)->PushLocalFrame(env, 16) == 0) {
         jobject (*getActivity)(void) = substrate_symbol("substrateGetActivity");
         jclass (*getActivityClass)(void) = substrate_symbol("substrateGetActivityClass");
-        if (!getActivity || !getActivityClass) return NULL;
-        activity = (*env)->NewGlobalRef(env, getActivity());
-        jclass activityClass = getActivityClass();
+        jobject current = getActivity ? getActivity() : NULL;
+        jclass activityClass = getActivityClass ? getActivityClass() : NULL;
+        if (!current || !activityClass) {
+            LOG("no activity yet");
+            (*env)->PopLocalFrame(env, NULL);
+            pthread_mutex_unlock(&init_lock);
+            return env; /* saf stays NULL: BEGIN raises "SAF bridge unavailable" */
+        }
+        jclass contextClass = (*env)->FindClass(env, "android/content/Context");
+        jmethodID getApp = (*env)->GetMethodID(env, contextClass, "getApplicationContext", "()Landroid/content/Context;");
+        jobject app = (*env)->CallObjectMethod(env, current, getApp);
+        if ((*env)->ExceptionCheck(env) || !app) { (*env)->ExceptionClear(env); app = current; }
         jclass classClass = (*env)->FindClass(env, "java/lang/Class");
         jmethodID getLoader = (*env)->GetMethodID(env, classClass, "getClassLoader", "()Ljava/lang/ClassLoader;");
         jobject loader = (*env)->CallObjectMethod(env, activityClass, getLoader);
@@ -54,10 +66,17 @@ static JNIEnv *art_env(int *attached) {
         jmethodID loadClass = (*env)->GetMethodID(env, loaderClass, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;");
         jstring name = (*env)->NewStringUTF(env, "com.thot.android.ThotSaf");
         jclass found = (jclass) (*env)->CallObjectMethod(env, loader, loadClass, name);
-        if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionDescribe(env); (*env)->ExceptionClear(env); return NULL; }
-        saf = (jclass) (*env)->NewGlobalRef(env, found);
-        LOG("ThotSaf loaded, activity=%p", activity);
+        if ((*env)->ExceptionCheck(env) || !found) {
+            (*env)->ExceptionDescribe(env);
+            (*env)->ExceptionClear(env);
+        } else {
+            activity = (*env)->NewGlobalRef(env, app);
+            saf = (jclass) (*env)->NewGlobalRef(env, found);
+            LOG("ThotSaf loaded");
+        }
+        (*env)->PopLocalFrame(env, NULL);
     }
+    pthread_mutex_unlock(&init_lock);
     return env;
 }
 

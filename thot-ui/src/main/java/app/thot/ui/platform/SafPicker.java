@@ -57,12 +57,28 @@ public final class SafPicker {
         return colon >= 0 ? id.substring(colon + 1) : id;
     }
 
-    /** Where the picker starts for a vault that was opened by path before Thot used the picker. */
+    /** The folder of a vault location as a path: /storage/emulated/0/... or, on an SD card, /storage/<volume>/... */
+    public static Path storagePath(String location) {
+        int at = location.indexOf("/document/");
+        int from = at >= 0 ? at + "/document/".length() : location.indexOf("/tree/") + "/tree/".length();
+        String id = URLDecoder.decode(location.substring(from).replace("+", "%2B"), StandardCharsets.UTF_8);
+        int colon = id.indexOf(':');
+        String volume = colon > 0 ? id.substring(0, colon) : "primary";
+        Path root = volume.equals("primary") ? Path.of("/storage/emulated/0") : Path.of("/storage", volume);
+        return root.resolve(displayPath(location));
+    }
+
+    /** Where the picker starts for a folder known by path (a vault opened before Thot used the picker). */
     public static Optional<String> initialUriFor(Path legacy) {
         String path = legacy.toString();
-        String prefix = "/storage/emulated/0/";
-        if (!path.startsWith(prefix)) return Optional.empty();
-        return Optional.of(EXTERNAL_STORAGE + "document/" + encode("primary:" + path.substring(prefix.length())));
+        String primary = "/storage/emulated/0/";
+        if (path.startsWith(primary)) {
+            return Optional.of(EXTERNAL_STORAGE + "document/" + encode("primary:" + path.substring(primary.length())));
+        }
+        // An SD card or USB drive: /storage/<volume id>/folder
+        java.util.regex.Matcher card = java.util.regex.Pattern.compile("/storage/([0-9A-Fa-f]{4}-[0-9A-Fa-f]{4})/(.+)").matcher(path);
+        if (!card.matches()) return Optional.empty();
+        return Optional.of(EXTERNAL_STORAGE + "document/" + encode(card.group(1) + ":" + card.group(2)));
     }
 
     static String encode(String value) {

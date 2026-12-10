@@ -313,7 +313,7 @@ public final class NewVaultScreen implements Screen {
         Path appData = context.settings().file().getParent();
         String name = VaultService.safeName(rawName);
         try {
-            VaultStorage parent = VaultStorages.open(pickedFolder, appData);
+            VaultStorage parent = VaultStorages.browse(pickedFolder, appData);
             if (parent.exists(name) && !parent.list(name).isEmpty()) {
                 setState(context.i18n().t("newVault.existsNotEmpty"), true);
                 return;

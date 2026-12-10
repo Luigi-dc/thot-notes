@@ -80,6 +80,26 @@ class SyncServiceTest {
         assertEquals("latte", Files.readString(phoneVault.resolve("todo.md")));
     }
 
+    @Test
+    void closingWaitsForTheSessionsStillRunning() throws Exception {
+        // A session that stops halfway: the PC's thread waits for the rest.
+        try (java.net.Socket half = new java.net.Socket("127.0.0.1", pc.port())) {
+            half.getOutputStream().write('S');
+            half.getOutputStream().flush();
+            long until = System.currentTimeMillis() + 5_000;
+            while (!sessionRunning() && System.currentTimeMillis() < until) Thread.sleep(10);
+            assertTrue(sessionRunning(), "the session started");
+            pc.close();
+            assertFalse(sessionRunning(), "a session still writes into the vault after close()");
+        }
+    }
+
+    private static boolean sessionRunning() {
+        return Thread.getAllStackTraces().keySet().stream()
+                .anyMatch(t -> t.isAlive() && t.getName().equals("thot-sync-incoming"));
+    }
+
+
     /** Paired and synced once by hand, as the automatic sync requires. */
     private void pairAndFirstSync() throws Exception {
         String code = pc.openPairing();

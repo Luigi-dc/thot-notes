@@ -1583,7 +1583,7 @@ public final class AppShell extends StackPane {
     private void regrant(String location, boolean announce, String messageKey) {
         showToast(context.i18n().t(messageKey), true);
         SafPicker.pickToOpen(SafPicker.initialUriFor(
-                Path.of("/storage/emulated/0").resolve(SafPicker.displayPath(location))),
+                SafPicker.storagePath(location)),
                 picked -> openVaultLocation(picked, announce));
     }
 

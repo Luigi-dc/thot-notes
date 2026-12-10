@@ -46,4 +46,11 @@ class NoteCacheTest {
         NoteCache cache = new NoteCache(dir.resolve("notes.cache"));
         assertNull(cache.get(new VaultStorage.Entry("a.md", false, 1, 10)));
     }
+
+    @Test
+    void aContentWhoseLengthIsNotTheFileSizeIsNotServed() {
+        NoteCache cache = new NoteCache(dir.resolve("notes.cache"));
+        cache.put("a.md", 9, 100, b("ciao!"));
+        assertNull(cache.get(new VaultStorage.Entry("a.md", false, 9, 100)));
+    }
 }

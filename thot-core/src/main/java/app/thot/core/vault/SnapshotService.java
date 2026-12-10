@@ -1,10 +1,11 @@
 package app.thot.core.vault;
 
-import app.thot.core.storage.AtomicFileWriter;
+import app.thot.core.storage.NioVaultStorage;
+import app.thot.core.storage.StorageWrites;
+import app.thot.core.storage.VaultStorage;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -27,13 +28,15 @@ public final class SnapshotService {
             .ofPattern("yyyy-MM-dd'T'HH-mm-ss.SSS'Z'")
             .withZone(ZoneOffset.UTC);
 
-    private final Path root;
-    private final Path snapshotsRoot;
+    private final VaultStorage storage;
     private final VaultConfig config;
 
     public SnapshotService(Path root, VaultConfig config) {
-        this.root = root;
-        this.snapshotsRoot = root.resolve(".thot").resolve("snapshots");
+        this(new NioVaultStorage(root), config);
+    }
+
+    public SnapshotService(VaultStorage storage, VaultConfig config) {
+        this.storage = storage;
         this.config = config;
     }
 
@@ -45,36 +48,28 @@ public final class SnapshotService {
      */
     public synchronized boolean snapshotIfChanged(Path relativePath, String content, boolean force) throws IOException {
         if (!config.snapshotsEnabled() || config.snapshotRetention() == 0 || content == null) return false;
-        Path dir = directoryFor(relativePath);
+        String dir = directoryFor(relativePath);
         List<Snapshot> existing = list(relativePath);
         if (!existing.isEmpty()) {
             Snapshot newest = existing.get(0);
-            Path newestFile = dir.resolve(newest.id());
-            if (!force && Files.isRegularFile(newestFile) && Files.readString(newestFile).equals(content)) return false;
+            String newestFile = dir + "/" + newest.id();
+            if (!force && storage.exists(newestFile) && storage.readString(newestFile).equals(content)) return false;
             if (!force && Instant.now().toEpochMilli() - newest.timestamp().toEpochMilli() < 30_000) return false;
         }
-        Files.createDirectories(dir);
+        storage.createDirectories(dir);
         String id = FILE_TIME.format(Instant.now()) + ".md";
-        AtomicFileWriter.writeAtomically(dir.resolve(id), content);
+        StorageWrites.writeAtomically(storage, dir + "/" + id, content);
         prune(dir);
         return true;
     }
 
     public synchronized List<Snapshot> list(Path relativePath) {
-        Path dir = directoryFor(relativePath);
-        if (!Files.isDirectory(dir)) return List.of();
-        try (var stream = Files.list(dir)) {
+        try {
             List<Snapshot> result = new ArrayList<>();
-            stream.filter(p -> p.getFileName().toString().endsWith(".md"))
-                    .forEach(p -> {
-                        String id = p.getFileName().toString();
-                        Instant time = parseTime(id);
-                        try {
-                            result.add(new Snapshot(id, time, Files.size(p)));
-                        } catch (IOException ignored) {
-                            result.add(new Snapshot(id, time, 0));
-                        }
-                    });
+            for (VaultStorage.Entry e : storage.list(directoryFor(relativePath))) {
+                String id = e.path().substring(e.path().lastIndexOf('/') + 1);
+                if (!e.directory() && id.endsWith(".md")) result.add(new Snapshot(id, parseTime(id), e.size()));
+            }
             result.sort(Comparator.comparing(Snapshot::timestamp).reversed());
             return List.copyOf(result);
         } catch (IOException ex) {
@@ -83,24 +78,26 @@ public final class SnapshotService {
     }
 
     public String read(Path relativePath, Snapshot snapshot) throws IOException {
-        return Files.readString(directoryFor(relativePath).resolve(snapshot.id()), StandardCharsets.UTF_8);
+        return storage.readString(directoryFor(relativePath) + "/" + snapshot.id());
     }
 
-    private void prune(Path dir) {
+    private void prune(String dir) {
         int retention = config.snapshotRetention();
         if (retention <= 0) return;
-        try (var stream = Files.list(dir)) {
-            List<Path> files = stream.filter(p -> p.getFileName().toString().endsWith(".md"))
-                    .sorted(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed())
+        try {
+            List<String> files = storage.list(dir).stream()
+                    .map(VaultStorage.Entry::path)
+                    .filter(p -> p.endsWith(".md"))
+                    .sorted(Comparator.reverseOrder())
                     .toList();
             for (int i = retention; i < files.size(); i++) {
-                try { Files.deleteIfExists(files.get(i)); } catch (IOException ignored) {}
+                try { storage.delete(files.get(i)); } catch (IOException ignored) {}
             }
         } catch (IOException ignored) {}
     }
 
-    private Path directoryFor(Path relativePath) {
-        return snapshotsRoot.resolve(hash(relativePath.toString().replace('\\', '/')));
+    private String directoryFor(Path relativePath) {
+        return ".thot/snapshots/" + hash(relativePath.toString().replace('\\', '/'));
     }
 
     private static String hash(String value) {
@@ -121,6 +118,6 @@ public final class SnapshotService {
     }
 
     public Path root() {
-        return root;
+        return storage.displayRoot();
     }
 }

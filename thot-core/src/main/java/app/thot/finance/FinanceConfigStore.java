@@ -14,9 +14,11 @@ public final class FinanceConfigStore {
 
     public FinanceConfig load(Path file) throws IOException {
         if (!Files.isRegularFile(file)) return new FinanceConfig();
-        String json = Files.readString(file, StandardCharsets.UTF_8);
-        if (json.isBlank()) return new FinanceConfig();
-        return fromJson(json);
+        return fromJsonOrEmpty(Files.readString(file, StandardCharsets.UTF_8));
+    }
+
+    public FinanceConfig fromJsonOrEmpty(String json) {
+        return json == null || json.isBlank() ? new FinanceConfig() : fromJson(json);
     }
 
     public void save(Path file, FinanceConfig config) throws IOException {

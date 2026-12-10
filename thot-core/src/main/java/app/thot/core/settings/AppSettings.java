@@ -222,27 +222,28 @@ public final class AppSettings {
 
     public void setLastVault(String path) { set("lastVault", path); }
 
-    public List<Path> recentVaults() {
-        List<Path> result = new ArrayList<>();
+    /** Recent vaults as Thot remembers them: a folder path, or a content:// location on Android. */
+    public List<String> recentVaults() {
+        List<String> result = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
             String value = get("recent." + i, "");
-            if (!value.isBlank()) {
-                Path path = Path.of(value);
-                if (!result.contains(path)) result.add(path);
-            }
+            if (!value.isBlank() && !result.contains(value)) result.add(value);
         }
         return result;
     }
 
     public void rememberVault(Path path) {
         if (path == null) return;
-        String value = path.toAbsolutePath().normalize().toString();
-        setLastVault(value);
+        rememberVault(path.toAbsolutePath().normalize().toString());
+    }
+
+    public void rememberVault(String location) {
+        if (location == null || location.isBlank()) return;
+        setLastVault(location);
         List<String> recent = new ArrayList<>();
-        recent.add(value);
-        for (Path p : recentVaults()) {
-            String item = p.toAbsolutePath().normalize().toString();
-            if (!item.equals(value) && !recent.contains(item)) recent.add(item);
+        recent.add(location);
+        for (String item : recentVaults()) {
+            if (!recent.contains(item)) recent.add(item);
         }
         for (int i = 0; i < Math.min(8, recent.size()); i++) set("recent." + i, recent.get(i));
         save();

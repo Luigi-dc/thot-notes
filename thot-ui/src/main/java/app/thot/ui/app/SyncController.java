@@ -74,8 +74,8 @@ public final class SyncController {
     private SyncSession.Local openVault() {
         if (!context.hasVault()) return null;
         String name = context.vault().config().name();
-        return new SyncSession.Local(devices.id(), devices.name(), context.vault().root(),
-                name == null || name.isBlank() ? context.vault().root().getFileName().toString() : name);
+        return new SyncSession.Local(devices.id(), devices.name(), context.vault().storage(),
+                name == null || name.isBlank() ? String.valueOf(context.vault().root().getFileName()) : name);
     }
 
     public IntegerProperty changesProperty() { return changes; }
@@ -93,7 +93,7 @@ public final class SyncController {
     /** True until this vault has synced with that device: that one needs a common network. */
     public boolean needsFirstSync(String peerId) {
         return context.hasVault()
-                && new app.thot.core.sync.SyncState(context.vault().root()).base(peerId).generation() == 0;
+                && new app.thot.core.sync.SyncState(context.vault().storage()).base(peerId).generation() == 0;
     }
 
     public boolean isAutomatic() { return context.settings().getBoolean("sync.auto", true); }

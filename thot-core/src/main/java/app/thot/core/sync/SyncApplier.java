@@ -1,18 +1,17 @@
 package app.thot.core.sync;
 
+import app.thot.core.storage.NioVaultStorage;
+import app.thot.core.storage.StorageWrites;
+import app.thot.core.storage.VaultStorage;
+
 import app.thot.core.vault.SnapshotService;
 import app.thot.core.vault.VaultConfig;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.attribute.BasicFileAttributes;
-import java.nio.file.attribute.FileTime;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -36,7 +35,8 @@ import java.util.Map;
  */
 public final class SyncApplier {
 
-    private static final String STAGING = ".thot/sync/staging";
+    /** In the storage's private folder (".thot" for a folder vault, as before). */
+    private static final String STAGING = "sync/staging";
     private static final DateTimeFormatter TRASH_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
     private SyncApplier() {}
@@ -66,8 +66,13 @@ public final class SyncApplier {
      */
     public static Result apply(Path root, Map<String, SyncFile> local, Map<String, SyncFile> target,
                                ContentSource remote) throws IOException {
-        Path vault = root.toAbsolutePath().normalize();
-        Path staging = vault.resolve(STAGING);
+        return apply(new NioVaultStorage(root.toAbsolutePath().normalize()), local, target, remote);
+    }
+
+    public static Result apply(VaultStorage storage, Map<String, SyncFile> local, Map<String, SyncFile> target,
+                               ContentSource remote) throws IOException {
+        // Staging is a real folder of this device, never part of the vault.
+        Path staging = storage.privateDir().resolve(STAGING);
         deleteTree(staging);
         Files.createDirectories(staging);
 
@@ -81,15 +86,11 @@ public final class SyncApplier {
         for (SyncFile wanted : target.values()) {
             SyncFile current = local.get(wanted.path());
             if (current != null && current.hash().equals(wanted.hash())) continue;
-            resolveInside(vault, wanted.path());
+            checkPath(wanted.path());
             Path file = staging.resolve(String.valueOf(n++));
             String source = byHash.get(wanted.hash());
-            if (source != null) {
-                Files.copy(vault.resolve(source), file);
-            } else {
-                try (InputStream in = remote.open(wanted)) {
-                    copy(in, file);
-                }
+            try (InputStream in = source != null ? storage.openRead(source) : remote.open(wanted)) {
+                copy(in, file);
             }
             String hash = VaultManifest.hash(file);
             if (!hash.equals(wanted.hash())) {
@@ -102,43 +103,47 @@ public final class SyncApplier {
         List<String> written = new ArrayList<>();
         List<String> deleted = new ArrayList<>();
         List<String> skipped = new ArrayList<>();
-        SnapshotService snapshots = new SnapshotService(vault, VaultConfig.load(vault));
+        SnapshotService snapshots = new SnapshotService(storage, VaultConfig.load(storage));
         for (Map.Entry<SyncFile, Path> entry : staged.entrySet()) {
             SyncFile wanted = entry.getKey();
-            Path destination = resolveInside(vault, wanted.path());
+            String destination = checkPath(wanted.path());
             SyncFile current = local.get(wanted.path());
-            if (!unchanged(destination, current)) {
+            if (!unchanged(storage, destination, current)) {
                 skipped.add(wanted.path());
                 continue;
             }
-            if (current != null) snapshot(snapshots, vault, destination);
-            Files.createDirectories(destination.getParent());
-            move(entry.getValue(), destination);
-            Files.setLastModifiedTime(destination, FileTime.fromMillis(wanted.modified()));
+            if (current != null) snapshot(snapshots, storage, destination);
+            StorageWrites.writeAtomically(storage, destination, entry.getValue());
+            storage.setModified(destination, wanted.modified());
             written.add(wanted.path());
         }
 
         // 3. Files that are no longer in the target go to the trash.
-        Path trash = vault.resolve(".thot").resolve("trash").resolve(LocalDateTime.now().format(TRASH_STAMP));
+        String trash = ".thot/trash/" + LocalDateTime.now().format(TRASH_STAMP) + "/";
         for (SyncFile file : local.values()) {
             if (target.containsKey(file.path())) continue;
-            Path source = resolveInside(vault, file.path());
-            if (!Files.exists(source)) continue;
-            if (!unchanged(source, file)) {
+            String source = checkPath(file.path());
+            if (!storage.exists(source)) continue;
+            if (!unchanged(storage, source, file)) {
                 skipped.add(file.path());
                 continue;
             }
-            snapshot(snapshots, vault, source);
-            Path into = trash.resolve(file.path());
-            Files.createDirectories(into.getParent());
-            if (Files.exists(into)) into = into.resolveSibling(into.getFileName() + "." + System.nanoTime());
-            Files.move(source, into);
+            snapshot(snapshots, storage, source);
+            String into = trash + file.path();
+            if (storage.exists(into)) into = into + "." + System.nanoTime();
+            storage.move(source, into);
             deleted.add(file.path());
-            removeEmptyParents(vault, source.getParent());
+            removeEmptyParents(storage, VaultStorage.parent(source));
         }
 
         deleteTree(staging);
         return new Result(List.copyOf(written), List.copyOf(deleted), List.copyOf(skipped));
+    }
+
+    /** {@code path} as a storage key, refusing anything outside the vault or in Thot's own folder. */
+    static String checkPath(String path) throws IOException {
+        resolveInside(Path.of("/vault"), path);
+        return path;
     }
 
     /** The absolute path of {@code path}, refusing anything outside the vault or in Thot's own folder. */
@@ -159,17 +164,17 @@ public final class SyncApplier {
     }
 
     /** True when {@code file} is still what the scan saw ({@code seen} null: still absent). */
-    private static boolean unchanged(Path file, SyncFile seen) throws IOException {
-        if (seen == null) return !Files.exists(file);
-        if (!Files.isRegularFile(file)) return false;
-        BasicFileAttributes attrs = Files.readAttributes(file, BasicFileAttributes.class);
-        return attrs.size() == seen.size() && attrs.lastModifiedTime().toMillis() == seen.modified();
+    private static boolean unchanged(VaultStorage storage, String file, SyncFile seen) throws IOException {
+        var entry = storage.stat(file);
+        if (seen == null) return entry.isEmpty();
+        if (entry.isEmpty() || entry.get().directory()) return false;
+        return entry.get().size() == seen.size() && entry.get().modified() == seen.modified();
     }
 
-    private static void snapshot(SnapshotService snapshots, Path vault, Path file) {
-        if (!file.getFileName().toString().toLowerCase().endsWith(".md")) return;
+    private static void snapshot(SnapshotService snapshots, VaultStorage storage, String file) {
+        if (!file.toLowerCase().endsWith(".md")) return;
         try {
-            snapshots.snapshotIfChanged(vault.relativize(file), Files.readString(file, StandardCharsets.UTF_8), true);
+            snapshots.snapshotIfChanged(Path.of(file), storage.readString(file), true);
         } catch (IOException | RuntimeException ignored) {
             // A note that is not valid UTF-8 still syncs, only without a version.
         }
@@ -181,21 +186,11 @@ public final class SyncApplier {
         }
     }
 
-    private static void move(Path from, Path to) throws IOException {
-        try {
-            Files.move(from, to, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException atomicUnsupported) {
-            Files.move(from, to, StandardCopyOption.REPLACE_EXISTING);
-        }
-    }
-
-    private static void removeEmptyParents(Path vault, Path dir) throws IOException {
-        while (dir != null && dir.startsWith(vault) && !dir.equals(vault)) {
-            try (DirectoryStream<Path> entries = Files.newDirectoryStream(dir)) {
-                if (entries.iterator().hasNext()) return;
-            }
-            Files.delete(dir);
-            dir = dir.getParent();
+    private static void removeEmptyParents(VaultStorage storage, String dir) throws IOException {
+        while (!dir.isEmpty()) {
+            if (!storage.list(dir).isEmpty()) return;
+            storage.delete(dir);
+            dir = VaultStorage.parent(dir);
         }
     }
 

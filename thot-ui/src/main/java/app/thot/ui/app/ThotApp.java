@@ -100,19 +100,16 @@ public class ThotApp extends Application {
         StartupTiming.mark("shown");
         if (mobileScreen || settings.getBoolean("window.maximized", false)) stage.setMaximized(true);
 
-        // Without a vault the shell shows the welcome page, on phones too:
-        // create a vault or open an existing one with Android's folder picker.
-        Path lastVault = lastVault();
-        // A folder chosen in Android's picker while Android closed Thot: it opens now, as it
-        // would have then.
-        if (isMobile() && app.thot.ui.platform.NativeFolderPicker.isAvailable()) {
-            String picked = app.thot.ui.platform.NativeFolderPicker.consumeResult();
-            if (picked != null && !picked.isBlank()) lastVault = Path.of(picked);
-        }
-        if (lastVault != null) {
-            // Shared-storage vaults need Android's "All files access"; AppShell
-            // asks for it and retries automatically once it is granted.
-            shell.openVaultFolder(lastVault, false);
+        // Without a vault the shell shows the welcome page, on phones too.
+        String last = settings.lastVault();
+        // A folder chosen in Android's picker while Android closed Thot opens now, as it would have then.
+        if (isMobile()) last = app.thot.ui.platform.SafPicker.consumePending().orElse(last);
+        if (app.thot.ui.platform.SafPicker.isSaf(last)) {
+            // A folder chosen in Android's picker; if its access was taken away, the picker asks again.
+            shell.openVaultLocation(last, false);
+        } else {
+            Path lastVault = lastVault();
+            if (lastVault != null) shell.openVaultFolder(lastVault, false);
         }
         if (StartupTiming.enabled()) markFirstFrame();
     }

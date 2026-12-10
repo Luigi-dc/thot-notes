@@ -17,13 +17,17 @@ public final class FolderPickerResult {
 
     public static void save(Activity activity, int resultCode, Intent data) {
         File result = new File(activity.getFilesDir(), RESULT_FILE);
-        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
-            result.delete();
-            return;
-        }
+        boolean picked = resultCode == Activity.RESULT_OK && data != null && data.getData() != null;
+        // An empty line tells Thot the picker was closed without a choice.
         try (FileWriter writer = new FileWriter(result, false)) {
-            writer.write(data.getData().toString());
+            writer.write(picked ? data.getData().toString() + "\n" : "\n");
         } catch (Exception ignored) {}
+        if (picked) {
+            try {
+                activity.getContentResolver().takePersistableUriPermission(data.getData(),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } catch (Exception ignored) {}
+        }
     }
 
     public static String load(java.io.File filesDir) {

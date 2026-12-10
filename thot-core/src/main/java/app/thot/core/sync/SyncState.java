@@ -33,6 +33,11 @@ public final class SyncState {
         this.dir = vaultRoot.resolve(".thot").resolve("sync");
     }
 
+    /** The state lives in the storage's private folder, never in a shared vault. */
+    public SyncState(app.thot.core.storage.VaultStorage storage) {
+        this.dir = storage.privateDir().resolve("sync");
+    }
+
     /** The vault id, or "" before the first sync. */
     public String vaultId() {
         try {

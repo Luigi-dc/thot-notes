@@ -38,7 +38,16 @@ public final class SearchService implements AutoCloseable {
     }
 
     public SearchService(Path vaultRoot) {
-        this.indexFile = vaultRoot.resolve(".thot").resolve("index.db");
+        this(vaultRoot.resolve(".thot").resolve("index.db"), true);
+    }
+
+    /** The index lives in the storage's private folder (".thot" for a folder vault). */
+    public SearchService(app.thot.core.storage.VaultStorage storage) {
+        this(storage.privateDir().resolve("index.db"), true);
+    }
+
+    private SearchService(Path indexFile, boolean unused) {
+        this.indexFile = indexFile;
         if (Boolean.getBoolean("thot.mobile")) {
             // sqlite-jdbc ships desktop native libraries only.  On Android the
             // driver extracts a .so that cannot be loaded, prints a long

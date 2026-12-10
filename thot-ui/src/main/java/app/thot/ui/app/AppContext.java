@@ -125,19 +125,25 @@ public final class AppContext implements AutoCloseable {
         this.infoHandler = handler == null ? message -> {} : handler;
     }
 
+    private java.util.concurrent.ScheduledFuture<?> externalPoll;
+
     public void openVault(Path folder) throws IOException {
+        openVault(new app.thot.core.storage.NioVaultStorage(folder.toAbsolutePath().normalize()));
+    }
+
+    public void openVault(app.thot.core.storage.VaultStorage storage) throws IOException {
         // Open the new vault before closing the current one. If the folder cannot be
         // opened, the caller keeps a fully working previous vault instead of a stale
         // context pointing at a closed watch service and search index.
-        VaultService service = VaultService.open(folder);
+        VaultService service = VaultService.open(storage);
         SearchService searchService;
         try {
-            searchService = new SearchService(service.root());
+            searchService = new SearchService(storage);
         } catch (RuntimeException ex) {
             service.close();
             throw ex;
         }
-        FinanceService financeService = new FinanceService(service.root());
+        FinanceService financeService = new FinanceService(storage);
         try {
             financeService.load();
         } catch (IOException | RuntimeException ex) {
@@ -168,7 +174,8 @@ public final class AppContext implements AutoCloseable {
         graphGeneration.incrementAndGet();
         notes.clear();
         graph.set(LinkGraph.empty());
-        settings.rememberVault(service.root());
+        if (storage instanceof app.thot.core.storage.NioVaultStorage) settings.rememberVault(service.root());
+        if (storage instanceof app.thot.ui.platform.SafVaultStorage saf) settings.rememberVault(saf.location());
         service.addListener(new VaultService.VaultListener() {
             @Override
             public void vaultChanged() {
@@ -187,6 +194,10 @@ public final class AppContext implements AutoCloseable {
             }
         });
         service.startWatching();
+        if (externalPoll != null) externalPoll.cancel(false);
+        externalPoll = storage.supportsWatch() ? null
+                // Without a folder watch (SAF), changes made by other apps are looked for every 10 s.
+                : scheduler.scheduleWithFixedDelay(service::pollNow, 10, 10, java.util.concurrent.TimeUnit.SECONDS);
         refreshAsync();
     }
 
@@ -303,6 +314,11 @@ public final class AppContext implements AutoCloseable {
                 });
             } catch (IOException | RuntimeException ex) {
                 Platform.runLater(() -> notifyError(i18n.f("notes.error", ex.getMessage())));
+            } catch (Error error) {
+                // Inside io.submit an Error would vanish in the Future: the list would just stay empty.
+                System.err.println("[vault] refresh failed: " + error);
+                error.printStackTrace();
+                Platform.runLater(() -> notifyError(i18n.f("notes.error", String.valueOf(error))));
             }
         });
     }
@@ -476,6 +492,7 @@ public final class AppContext implements AutoCloseable {
     @Override
     public void close() {
         closed = true;
+        if (externalPoll != null) externalPoll.cancel(false);
         if (externalRefresh != null) externalRefresh.cancel(false);
         if (vault != null) vault.close();
         if (search != null) search.close();

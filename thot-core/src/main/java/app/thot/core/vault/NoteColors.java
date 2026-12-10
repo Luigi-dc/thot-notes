@@ -1,6 +1,8 @@
 package app.thot.core.vault;
 
-import app.thot.core.storage.AtomicFileWriter;
+import app.thot.core.storage.NioVaultStorage;
+import app.thot.core.storage.StorageWrites;
+import app.thot.core.storage.VaultStorage;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -8,7 +10,6 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 import org.yaml.snakeyaml.representer.Representer;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.TreeMap;
@@ -26,12 +27,25 @@ public final class NoteColors {
     /** The user asked for no colour. */
     public static final int NONE = -1;
 
-    private final Path file;
+    private final VaultStorage storage;
     private Map<String, Integer> colors = new TreeMap<>();
     private long loadedStamp = Long.MIN_VALUE;
+    private long checkedAt;
 
     public NoteColors(Path vaultRoot) {
-        this.file = vaultRoot.resolve(FILE_NAME);
+        this(new NioVaultStorage(vaultRoot));
+    }
+
+    public NoteColors(VaultStorage storage) {
+        this.storage = storage;
+    }
+
+    private long stamp() {
+        try {
+            return storage.stat(FILE_NAME).map(e -> e.modified() ^ e.size()).orElse(0L);
+        } catch (IOException ex) {
+            return 0;
+        }
     }
 
     /** The colour picked for exactly this path, or null when it has none of its own. */
@@ -114,12 +128,11 @@ public final class NoteColors {
 
     /** Reads the file again when it changed on disk (the sync may have brought a new one). */
     private void reloadIfChanged() {
-        long stamp;
-        try {
-            stamp = Files.isRegularFile(file) ? Files.getLastModifiedTime(file).toMillis() ^ Files.size(file) : 0;
-        } catch (IOException ex) {
-            stamp = 0;
-        }
+        // Every list row asks for its colour; on SAF each look at the file is a call to another process.
+        long now = System.nanoTime();
+        if (!storage.supportsWatch() && loadedStamp != Long.MIN_VALUE && now - checkedAt < 1_000_000_000L) return;
+        checkedAt = now;
+        long stamp = stamp();
         if (stamp == loadedStamp) return;
         loadedStamp = stamp;
         colors = read();
@@ -127,9 +140,9 @@ public final class NoteColors {
 
     private Map<String, Integer> read() {
         Map<String, Integer> result = new TreeMap<>();
-        if (!Files.isRegularFile(file)) return result;
         try {
-            Object loaded = new Yaml(new SafeConstructor(new LoaderOptions())).load(Files.readString(file));
+            if (!storage.exists(FILE_NAME)) return result;
+            Object loaded = new Yaml(new SafeConstructor(new LoaderOptions())).load(storage.readString(FILE_NAME));
             if (loaded instanceof Map<?, ?> map) {
                 for (var entry : map.entrySet()) {
                     String k = normalize(String.valueOf(entry.getKey()));
@@ -157,19 +170,16 @@ public final class NoteColors {
 
     private void save() throws IOException {
         if (colors.isEmpty()) {
-            Files.deleteIfExists(file);
+            if (storage.exists(FILE_NAME)) storage.delete(FILE_NAME);
         } else {
             DumperOptions options = new DumperOptions();
             options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
             Map<String, Object> out = new TreeMap<>();
             colors.forEach((k, v) -> out.put(k, v == NONE ? "none" : v));
             String yaml = new Yaml(new SafeConstructor(new LoaderOptions()), new Representer(options), options).dump(out);
-            AtomicFileWriter.writeAtomically(file, "# Thot: colours picked for notes and folders\n" + yaml);
+            StorageWrites.writeAtomically(storage, FILE_NAME, "# Thot: colours picked for notes and folders\n" + yaml);
         }
-        try {
-            loadedStamp = Files.isRegularFile(file) ? Files.getLastModifiedTime(file).toMillis() ^ Files.size(file) : 0;
-        } catch (IOException ex) {
-            loadedStamp = Long.MIN_VALUE;
-        }
+        loadedStamp = stamp();
+        checkedAt = System.nanoTime();
     }
 }

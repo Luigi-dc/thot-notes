@@ -1,7 +1,10 @@
 package app.thot.ui.screens;
 import app.thot.ui.components.ThotTextField;
 
+import app.thot.core.storage.VaultStorage;
 import app.thot.core.vault.VaultService;
+import app.thot.ui.platform.SafPicker;
+import app.thot.ui.platform.VaultStorages;
 import app.thot.platform.FileDialogs;
 import app.thot.platform.Platform;
 import app.thot.ui.app.AppContext;
@@ -9,13 +12,10 @@ import app.thot.ui.app.AppShell;
 import app.thot.ui.app.Breakpoint;
 import app.thot.ui.app.Screen;
 import app.thot.ui.nav.Ui;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -29,7 +29,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
@@ -85,9 +84,9 @@ public final class NewVaultScreen implements Screen {
         HBox.setHgrow(locationField, Priority.ALWAYS);
         Button browse = Ui.textButton(context.i18n().t("newVault.choose"), false);
         browse.setId("new-vault-browse");
-        // Desktop choosers are unavailable on Android; the path stays editable.
-        browse.setVisible(true);
-        browse.setManaged(true);
+        // On a phone the location is the app's own storage, or a folder chosen in Android's picker.
+        boolean phone = app.thot.platform.Platform.isMobile();
+        locationField.setEditable(!phone);
         browse.setOnAction(event -> chooseLocation());
         HBox locationRow = new HBox(8, locationField, browse);
         locationRow.setAlignment(Pos.CENTER_LEFT);
@@ -177,32 +176,19 @@ public final class NewVaultScreen implements Screen {
         return label;
     }
 
+    /** A folder chosen in Android's picker (content://), or null for a path. */
+    private String pickedFolder;
+
     private void chooseLocation() {
         if (app.thot.platform.Platform.isMobile()) {
-            if (!app.thot.ui.platform.NativeFolderPicker.isAvailable()) {
-                String error = app.thot.ui.platform.NativeFolderPicker.loadError;
-                shell.showToast(error == null ? "NativeFolderPicker non disponibile" : error, true);
-                showDirectoryPicker(initialDirectory());
-                return;
-            }
-            try {
-                app.thot.ui.platform.NativeFolderPicker.launch();
-                shell.showToast("Selettore nativo avviato", false);
-            } catch (Throwable ex) {
-                shell.showToast(ex.toString(), true);
-                showDirectoryPicker(initialDirectory());
-                return;
-            }
-            javafx.animation.Timeline pickerPoll = new javafx.animation.Timeline(
-                    new javafx.animation.KeyFrame(javafx.util.Duration.millis(300), event -> {
-                        String result = app.thot.ui.platform.NativeFolderPicker.consumeResult();
-                        if (result != null && !result.isBlank()) {
-                            String path = app.thot.ui.platform.NativeFolderPicker.toPath(result);
-                            locationField.setText(path != null ? path : result);
-                        }
-                    }));
-            pickerPoll.setCycleCount(240);
-            pickerPoll.play();
+            SafPicker.pick(java.util.Optional.empty(), uri -> {
+                if (!SafPicker.isSupported(uri)) {
+                    showError(context.i18n().t("welcome.unsupportedProvider"));
+                    return;
+                }
+                pickedFolder = uri;
+                locationField.setText(SafPicker.displayPath(uri));
+            });
             return;
         }
         Path initial = null;
@@ -218,116 +204,6 @@ public final class NewVaultScreen implements Screen {
         if (selected != null) locationField.setText(selected.toAbsolutePath().normalize().toString());
     }
 
-    private Path initialDirectory() {
-        try {
-            Path current = parentPath();
-            if (Files.isDirectory(current)) return current;
-            if (current.getParent() != null && Files.isDirectory(current.getParent())) return current.getParent();
-        } catch (InvalidPathException ignored) {}
-        Path exportRoot = app.thot.ui.platform.AndroidStorage.exportRoot();
-        if (exportRoot != null) {
-            Path parent = exportRoot.getParent();
-            if (parent != null && Files.isDirectory(parent)) return parent;
-        }
-        try {
-            Path home = Path.of(System.getProperty("user.home", ".")).toAbsolutePath().normalize();
-            if (Files.isDirectory(home)) return home;
-        } catch (RuntimeException ignored) {}
-        return Path.of(".").toAbsolutePath().normalize();
-    }
-
-    private void showDirectoryPicker(Path current) {
-        Path candidate = current == null ? Path.of(".").toAbsolutePath().normalize() : current.toAbsolutePath().normalize();
-        if (!Files.isDirectory(candidate)) {
-            Path parent = candidate.getParent();
-            if (parent != null && Files.isDirectory(parent)) candidate = parent;
-        }
-        final Path safeCurrent = candidate;
-        final Path parent = safeCurrent.getParent();
-
-        VBox content = new VBox(8);
-        content.setPadding(new Insets(8, 4, 8, 4));
-        Label pathLabel = new Label(safeCurrent.toString());
-        pathLabel.getStyleClass().add("vault-path");
-        pathLabel.setWrapText(true);
-
-        ListView<Path> list = new ListView<>();
-        list.setPrefHeight(260);
-        try (var stream = Files.list(safeCurrent)) {
-            list.getItems().setAll(stream.filter(Files::isDirectory)
-                    .sorted().toList());
-        } catch (IOException ignored) {}
-        list.setCellFactory(view -> new ListCell<>() {
-            @Override
-            protected void updateItem(Path item, boolean empty) {
-                super.updateItem(item, empty);
-                setText(empty || item == null ? null : item.getFileName().toString());
-            }
-        });
-        list.setOnMouseClicked(event -> {
-            if (event.getClickCount() >= 2) {
-                Path selected = list.getSelectionModel().getSelectedItem();
-                if (selected != null && Files.isDirectory(selected)) {
-                    showDirectoryPicker(selected);
-                }
-            }
-        });
-
-        Button up = Ui.textButton(context.i18n().t("common.back"), false);
-        up.setMaxWidth(Double.MAX_VALUE);
-        up.setDisable(parent == null);
-        up.setOnAction(event -> {
-            if (parent != null) showDirectoryPicker(parent);
-        });
-
-        Button select = Ui.textButton(context.i18n().t("newVault.choose"), true);
-        select.setMaxWidth(Double.MAX_VALUE);
-        select.setOnAction(event -> {
-            locationField.setText(safeCurrent.toString());
-            shell.overlays().close();
-        });
-
-        Button newFolder = Ui.textButton(context.i18n().t("common.create"), false);
-        newFolder.setMaxWidth(Double.MAX_VALUE);
-        newFolder.setOnAction(event -> {
-            javafx.scene.control.TextInputDialog dialog = new javafx.scene.control.TextInputDialog(context.i18n().t("newVault.defaultName"));
-            dialog.setTitle(context.i18n().t("newVault.choose"));
-            dialog.setHeaderText(null);
-            dialog.setContentText(context.i18n().t("newVault.name"));
-            java.util.Optional<String> result = dialog.showAndWait();
-            result.ifPresent(name -> {
-                String clean = name.strip();
-                if (clean.isBlank()) return;
-                Path created = safeCurrent.resolve(clean);
-                try {
-                    Files.createDirectories(created);
-                    showDirectoryPicker(created);
-                } catch (IOException ex) {
-                    shell.showToast(ex.toString(), true);
-                }
-            });
-        });
-
-        Button copy = Ui.textButton(context.i18n().t("common.copy"), false);
-        copy.setMaxWidth(Double.MAX_VALUE);
-        copy.setOnAction(event -> {
-            javafx.scene.input.ClipboardContent clipboard = new javafx.scene.input.ClipboardContent();
-            clipboard.putString(safeCurrent.toString());
-            javafx.scene.input.Clipboard.getSystemClipboard().setContent(clipboard);
-            app.thot.ui.platform.AndroidClipboard.copy(clipboard.getString());
-            shell.showToast(context.i18n().t("finance.copiedToClipboard"), false);
-        });
-
-        VBox actions = new VBox(8, up, select, newFolder, copy);
-        content.getChildren().addAll(pathLabel, list, actions);
-
-        ScrollPane scroll = new ScrollPane(content);
-        scroll.setFitToWidth(true);
-        scroll.setPannable(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        shell.overlays().showContentSheet(context.i18n().t("newVault.choose"), scroll, null);
-    }
-
     private void refreshPreview() {
         error.setVisible(false);
         error.setManaged(false);
@@ -338,6 +214,14 @@ public final class NewVaultScreen implements Screen {
             folderPath.setText("—");
             setState(context.i18n().t("newVault.previewPending"), false);
             createButton.setDisable(true);
+            return;
+        }
+
+        if (pickedFolder != null) {
+            // Existence is checked through the picked folder when the vault is created.
+            folderPath.setText(SafPicker.displayPath(pickedFolder) + "/" + VaultService.safeName(rawName));
+            setState(context.i18n().t("newVault.willCreate"), false);
+            createButton.setDisable(false);
             return;
         }
 
@@ -389,6 +273,10 @@ public final class NewVaultScreen implements Screen {
         if (createButton.isDisabled()) return;
 
         String rawName = nameField.getText().strip();
+        if (pickedFolder != null) {
+            createInPickedFolder(rawName);
+            return;
+        }
         Path parent;
         Path target;
         try {
@@ -399,10 +287,6 @@ public final class NewVaultScreen implements Screen {
             return;
         }
 
-        if (shell.needsFileAccessFor(parent)) {
-            shell.requestFileAccess(this::createVault);
-            return;
-        }
         try {
             Files.createDirectories(parent);
             // Re-check after the parent exists, so a folder created by another
@@ -420,6 +304,28 @@ public final class NewVaultScreen implements Screen {
             shell.showToast(context.i18n().t("newVault.created"), false);
         } catch (IOException | RuntimeException ex) {
             refreshPreview();
+            showError(context.i18n().f("newVault.error", message(ex)));
+        }
+    }
+
+    /** Creates the vault as a subfolder of the folder chosen in Android's picker. */
+    private void createInPickedFolder(String rawName) {
+        Path appData = context.settings().file().getParent();
+        String name = VaultService.safeName(rawName);
+        try {
+            VaultStorage parent = VaultStorages.open(pickedFolder, appData);
+            if (parent.exists(name) && !parent.list(name).isEmpty()) {
+                setState(context.i18n().t("newVault.existsNotEmpty"), true);
+                return;
+            }
+            parent.createDirectories(name);
+            String location = ((app.thot.ui.platform.SafVaultStorage) parent).documentUri(name);
+            VaultStorage storage = VaultStorages.open(location, appData);
+            try (VaultService ignored = VaultService.create(storage, rawName, context.settings().language())) {}
+            context.openVault(storage);
+            shell.afterVaultOpened();
+            shell.showToast(context.i18n().t("newVault.created"), false);
+        } catch (IOException | RuntimeException ex) {
             showError(context.i18n().f("newVault.error", message(ex)));
         }
     }

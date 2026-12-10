@@ -1,5 +1,8 @@
 package app.thot.core.sync;
 
+import app.thot.core.storage.NioVaultStorage;
+import app.thot.core.storage.VaultStorage;
+
 import app.thot.core.sync.net.SecureChannel;
 import app.thot.core.vault.UserGuide;
 
@@ -62,7 +65,12 @@ public final class SyncSession {
     }
 
     /** This device in a session. */
-    public record Local(String deviceId, String deviceName, Path vault, String vaultName) {}
+    public record Local(String deviceId, String deviceName, VaultStorage storage, String vaultName) {
+        /** A vault in an ordinary folder. */
+        public Local(String deviceId, String deviceName, Path vault, String vaultName) {
+            this(deviceId, deviceName, new NioVaultStorage(vault.toAbsolutePath().normalize()), vaultName);
+        }
+    }
 
     /** Progress for the UI: a phase name and, while transferring, bytes done of total. */
     @FunctionalInterface
@@ -108,7 +116,7 @@ public final class SyncSession {
                          boolean empty, long generation, Mode mode) {}
 
     private Result run(Mode mode) throws IOException {
-        Path vault = local.vault();
+        VaultStorage vault = local.storage();
         SyncState state = new SyncState(vault);
         progress.update("scan", 0, 0);
         Map<String, SyncFile> mine = markGenerated(vault, VaultManifest.scan(vault));
@@ -161,7 +169,7 @@ public final class SyncSession {
             target = receiveFiles();
         }
 
-        Path incoming = vault.resolve(".thot/sync/incoming");
+        Path incoming = vault.privateDir().resolve("sync/incoming");
         deleteTree(incoming);
         Files.createDirectories(incoming);
         try {
@@ -239,6 +247,10 @@ public final class SyncSession {
      * guide as shipped, and finance settings still at their defaults.
      */
     static Map<String, SyncFile> markGenerated(Path vault, Map<String, SyncFile> files) throws IOException {
+        return markGenerated(new NioVaultStorage(vault), files);
+    }
+
+    static Map<String, SyncFile> markGenerated(VaultStorage vault, Map<String, SyncFile> files) throws IOException {
         Set<String> guideHashes = new LinkedHashSet<>();
         for (String language : List.of("it", "en")) {
             guideHashes.add(HexFormat.of().formatHex(VaultManifest.sha256()
@@ -250,7 +262,7 @@ public final class SyncSession {
             if (!generated && f.path().endsWith("/.config.json") && f.path().indexOf('/') == f.path().lastIndexOf('/')
                     && f.size() < 64 * 1024) {
                 try {
-                    String json = Files.readString(vault.resolve(f.path()), StandardCharsets.UTF_8);
+                    String json = vault.readString(f.path());
                     generated = app.thot.finance.FinanceDefaults.isUntouched(
                             new app.thot.finance.FinanceConfigStore().fromJson(json));
                 } catch (IOException | RuntimeException unreadable) {
@@ -277,7 +289,7 @@ public final class SyncSession {
         byte[] buffer = new byte[CHUNK];
         for (String hash : hashes) {
             send(strings(BLOB, List.of(hash)));
-            try (InputStream in = Files.newInputStream(local.vault().resolve(byHash.get(hash).path()))) {
+            try (InputStream in = local.storage().openRead(byHash.get(hash).path())) {
                 int read;
                 while ((read = in.readNBytes(buffer, 0, buffer.length)) > 0) {
                     byte[] message = new byte[read + 1];

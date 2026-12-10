@@ -270,13 +270,18 @@ public final class SafVaultStorage implements VaultStorage {
         };
     }
 
+    /** Whether a document id (primary:path/name) ends with exactly this name. */
+    static boolean hasName(String documentId, String name) {
+        return documentId.endsWith("/" + name) || documentId.endsWith(":" + name);
+    }
+
     /** Creates {@code key} (its folders too) and returns its id. */
     private String create(String key, boolean dir) throws IOException {
         String parentKey = VaultStorage.parent(key);
         createDirectories(parentKey);
         String created = nCreate(tree, id(parentKey), name(key), dir);
         // Android renames on a clash ("a (1).md"): that is not the file asked for.
-        if (!created.endsWith("/" + name(key)) && !created.endsWith(":" + name(key))) {
+        if (!hasName(created, name(key))) {
             nDelete(tree, created);
             throw new IOException("Cannot create " + key);
         }
@@ -306,6 +311,8 @@ public final class SafVaultStorage implements VaultStorage {
         if (!name(source).equals(name(target))) id = nRename(tree, id, name(target));
         forget(source);
         forget(target);
+        // A clash made between the check above and the rename: the provider picked another name.
+        if (!hasName(id, name(target))) throw new IOException("Moved " + source + " but the folder named it " + id);
         ids.put(target, id);
     }
 
@@ -350,6 +357,6 @@ public final class SafVaultStorage implements VaultStorage {
     /** Where the folder is on the phone, so paths shown and "open folder" read naturally. */
     @Override
     public Path displayRoot() {
-        return Path.of("/storage/emulated/0").resolve(SafPicker.displayPath(location));
+        return SafPicker.storagePath(location);
     }
 }

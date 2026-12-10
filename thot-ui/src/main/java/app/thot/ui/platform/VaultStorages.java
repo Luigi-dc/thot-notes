@@ -23,6 +23,12 @@ public final class VaultStorages {
         return new SafVaultStorage(location, privateDir);
     }
 
+    /** A folder only looked into (where a new vault goes): no private folder is made for it. */
+    public static VaultStorage browse(String location, Path appData) throws IOException {
+        if (!SafPicker.isSaf(location)) return open(location, appData);
+        return new SafVaultStorage(location, appData.resolve("vaults").resolve(id(location)));
+    }
+
     private static String id(String location) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(location.getBytes(StandardCharsets.UTF_8));

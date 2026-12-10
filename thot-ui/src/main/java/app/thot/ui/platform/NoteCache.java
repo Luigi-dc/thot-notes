@@ -18,7 +18,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Note contents of a SAF vault kept in the app's own storage, so reopening the
  * vault reads through SAF (one Android call per file) only the notes that changed.
- * A content counts only while the file's size and modification time are the same.
+ * A content counts only while the file's size and modification time are the same
+ * and it is as long as the file.
  */
 final class NoteCache {
 
@@ -35,7 +36,8 @@ final class NoteCache {
 
     byte[] get(VaultStorage.Entry entry) {
         Item item = items.get(entry.path());
-        return item != null && item.size() == entry.size() && item.modified() == entry.modified() ? item.content() : null;
+        return item != null && item.size() == entry.size() && item.modified() == entry.modified()
+                && item.content().length == entry.size() ? item.content() : null;
     }
 
     void put(String path, long size, long modified, byte[] content) {
@@ -48,7 +50,7 @@ final class NoteCache {
     }
 
     /** Saves the contents still valid for {@code listing} (the vault as just listed). */
-    void saveKeeping(Collection<VaultStorage.Entry> listing) {
+    synchronized void saveKeeping(Collection<VaultStorage.Entry> listing) {
         Set<String> present = new HashSet<>();
         for (VaultStorage.Entry e : listing) if (get(e) != null) present.add(e.path());
         if (items.keySet().retainAll(present)) dirty = true;
@@ -81,7 +83,9 @@ final class NoteCache {
                 String path = in.readUTF();
                 long size = in.readLong();
                 long modified = in.readLong();
-                byte[] content = new byte[in.readInt()];
+                int length = in.readInt();
+                if (length != size) throw new IOException("damaged cache");
+                byte[] content = new byte[length];
                 in.readFully(content);
                 items.put(path, new Item(size, modified, content));
             }

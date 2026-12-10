@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The listing ThotSaf sends over the bridge: one line per entry, path \t dir \t size \t mtime \t documentId. */
 class SafVaultStorageParseTest {
@@ -41,5 +43,13 @@ class SafVaultStorageParseTest {
         assertEquals(java.util.Optional.of(new VaultStorage.Entry("Viaggi/Roma.md", false, 42, 2000)),
                 SafVaultStorage.parseStat("Viaggi/Roma.md", "0\t42\t2000"));
         assertEquals(java.util.Optional.empty(), SafVaultStorage.parseStat("Viaggi/Roma.md", ""), "gone");
+    }
+
+    @Test
+    void aDocumentIdTellsWhetherTheProviderKeptTheName() {
+        assertTrue(SafVaultStorage.hasName("primary:Documents/Thot/Viaggi/Roma.md", "Roma.md"));
+        assertTrue(SafVaultStorage.hasName("primary:Roma.md", "Roma.md"));
+        assertFalse(SafVaultStorage.hasName("primary:Documents/Thot/Viaggi/Roma (1).md", "Roma.md"));
+        assertFalse(SafVaultStorage.hasName("primary:Documents/Thot/Viaggi/Nuova Roma.md", "Roma.md"));
     }
 }

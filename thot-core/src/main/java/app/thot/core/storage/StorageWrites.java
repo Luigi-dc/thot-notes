@@ -21,6 +21,8 @@ import java.util.regex.Pattern;
 public final class StorageWrites {
 
     private static final Pattern TEMP = Pattern.compile("(.*)\\.tmp\\.(\\d+)(\\.ok)?");
+    /** Folders of other tools: a file there that looks like a Thot copy is not Thot's. */
+    private static final Pattern OTHER_TOOLS = Pattern.compile("(^|.*/)(\\.git|node_modules|\\.obsidian)/.*");
     private static final AtomicLong COUNTER = new AtomicLong(System.nanoTime());
 
     private StorageWrites() {}
@@ -99,7 +101,7 @@ public final class StorageWrites {
         java.util.Map<String, Long> newestN = new java.util.HashMap<>();
         java.util.List<String> copies = new java.util.ArrayList<>();
         for (VaultStorage.Entry e : s.walk()) {
-            if (e.directory()) continue;
+            if (e.directory() || OTHER_TOOLS.matcher(e.path()).matches()) continue;
             String name = e.path().substring(e.path().lastIndexOf('/') + 1);
             Matcher m = TEMP.matcher(name);
             if (!m.matches()) continue;

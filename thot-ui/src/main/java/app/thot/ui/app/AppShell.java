@@ -8,6 +8,8 @@ import app.thot.ui.editor.NoteSession;
 import app.thot.ui.i18n.I18n;
 import app.thot.ui.nav.Ui;
 import app.thot.ui.note.NoteActions;
+import app.thot.ui.platform.SafPicker;
+import app.thot.ui.platform.VaultStorages;
 import app.thot.ui.overlay.ActionItem;
 import app.thot.ui.overlay.OverlayHost;
 import app.thot.ui.platform.AndroidBack;
@@ -22,7 +24,6 @@ import app.thot.ui.screens.SettingsScreen;
 import app.thot.ui.screens.WelcomeScreen;
 import app.thot.ui.theme.ThemeManager;
 import app.thot.platform.FileDialogs;
-import app.thot.ui.platform.NativeFolderPicker;
 import javafx.animation.PauseTransition;
 import javafx.application.HostServices;
 import javafx.application.Platform;
@@ -132,7 +133,6 @@ public final class AppShell extends StackPane {
     private SyncController sync;
     private Path currentNotePath;
     private PauseTransition autoLockTimer;
-    private javafx.animation.Timeline accessPoll;
     private LockScreen lockScreen;
     private boolean disposed;
 
@@ -1132,7 +1132,7 @@ public final class AppShell extends StackPane {
             return null;
         }
         for (Path candidate : candidates) {
-            if (Files.isRegularFile(candidate)) return candidate;
+            if (context.vault().exists(context.vault().relative(candidate))) return candidate;
         }
         return null;
     }
@@ -1187,7 +1187,7 @@ public final class AppShell extends StackPane {
                     return;
                 }
                 Path absolute = context.vault().resolve(editor.session().path()).getParent().resolve(withoutScheme).normalize();
-                if (Files.exists(absolute)) {
+                if (context.vault().exists(context.vault().relative(absolute))) {
                     openExternal(absolute.toUri().toString());
                     return;
                 }
@@ -1202,6 +1202,17 @@ public final class AppShell extends StackPane {
         if (app.thot.platform.Platform.isMobile() && uri.matches("(?i)(https?|mailto):.*")) {
             // A page or a mail address: the phone's browser or mail app, through the file bridge.
             if (app.thot.ui.platform.AndroidFiles.openUrl(uri)) return;
+        }
+        if (app.thot.platform.Platform.isMobile() && uri.startsWith("file:")
+                && context.hasVault() && context.vault().storage() instanceof app.thot.ui.platform.SafVaultStorage saf) {
+            // A vault in a shared folder: Thot reaches its files only through their content:// URI.
+            try {
+                String key = app.thot.core.storage.VaultStorage.normalize(
+                        context.vault().relative(java.nio.file.Path.of(java.net.URI.create(uri))).toString());
+                if (app.thot.ui.platform.AndroidFiles.openDocument(saf.documentUri(key))) return;
+            } catch (IOException | RuntimeException error) {
+                System.err.println("[saf] open " + uri + ": " + error);
+            }
         }
         if (app.thot.platform.Platform.isMobile() && uri.startsWith("file:")) {
             // HostServices cannot open files on Android: hand them to another app.
@@ -1323,7 +1334,7 @@ public final class AppShell extends StackPane {
     private void resumeAfterAndroidClosedThot() {
         if (!app.thot.platform.Platform.isMobile() || !context.hasVault()) return;
         Path note = app.thot.ui.editor.AndroidAttachments.pendingNote(context);
-        if (note != null && java.nio.file.Files.isRegularFile(context.vault().resolve(note))) {
+        if (note != null && context.vault().exists(note)) {
             Platform.runLater(() -> openNote(note, null));
         }
     }
@@ -1501,15 +1512,18 @@ public final class AppShell extends StackPane {
 
     public void changeVault() {
         if (context.isLocked()) return;
+        if (app.thot.platform.Platform.isMobile()) {
+            openExistingVault();
+            return;
+        }
         Path folder = FileDialogs.chooseDirectory(getScene() == null ? null : getScene().getWindow(),
                 context.i18n().t("welcome.openFolder"), context.hasVault() ? context.vault().root().toString() : null);
         if (folder != null) openVaultFolder(folder);
     }
 
     /**
-     * Opens a vault folder, requesting Android's "All files access" first when
-     * the folder is on shared storage. The old vault stays open until the new
-     * one has loaded successfully.
+     * Opens a vault folder. The old vault stays open until the new one has
+     * loaded successfully.
      */
     public void openVaultFolder(Path folder) {
         openVaultFolder(folder, true);
@@ -1517,9 +1531,29 @@ public final class AppShell extends StackPane {
 
     public void openVaultFolder(Path folder, boolean announce) {
         if (folder == null) return;
-        if (needsFileAccess(folder)
-                && !app.thot.ui.platform.AndroidPermissions.hasAllFilesAccess()) {
-            showFileAccessHelp(() -> openVaultFolder(folder, announce));
+        openVaultLocation(folder.toString(), announce);
+    }
+
+    /**
+     * Opens a vault from the string Thot remembers: a folder path, or on Android a
+     * folder chosen in the system picker (content://). A shared folder Thot cannot
+     * reach (opened by path before, or whose access was taken away) is chosen again
+     * in the picker, which starts there.
+     */
+    public void openVaultLocation(String location, boolean announce) {
+        if (location == null || location.isBlank()) return;
+        if (SafPicker.isSaf(location)) {
+            if (!SafPicker.isSupported(location)) {
+                showToast(context.i18n().t("welcome.unsupportedProvider"), true);
+                return;
+            }
+            if (!SafPicker.permission.test(location)) {
+                regrant(location, announce, "welcome.accessLost");
+                return;
+            }
+        } else if (isSharedStorage(Path.of(location))) {
+            showToast(context.i18n().t("welcome.regrant"), false);
+            SafPicker.pickToOpen(SafPicker.initialUriFor(Path.of(location)), picked -> openVaultLocation(picked, announce));
             return;
         }
         try {
@@ -1531,98 +1565,45 @@ public final class AppShell extends StackPane {
                 }
             }
             if (overlays.isOpen()) overlays.closeAll();
-            context.openVault(folder);
+            context.openVault(VaultStorages.open(location, context.settings().file().getParent()));
             afterVaultOpened();
             if (announce) showToast(context.i18n().t("settings.vaultChanged"), false);
         } catch (IOException | RuntimeException ex) {
-            if (needsFileAccess(folder) && isAccessDenied(ex)) {
-                showFileAccessHelp(() -> openVaultFolder(folder, announce));
-            } else {
-                showToast(context.i18n().f("welcome.error", message(ex)), true);
+            if (SafPicker.isSaf(location)) {
+                // Renamed, moved or removed with another app: choosing it again is the way back.
+                System.err.println("[saf] cannot open " + location + ": " + ex);
+                regrant(location, announce, "welcome.accessLost");
+                return;
             }
+            showToast(context.i18n().f("welcome.error", message(ex)), true);
         }
     }
 
-    /** True when {@code folder} is in Android shared storage and Thot may not write there yet. */
-    public boolean needsFileAccessFor(Path folder) {
-        return needsFileAccess(folder) && !app.thot.ui.platform.AndroidPermissions.hasAllFilesAccess();
+    /** Says why and opens Android's picker on the folder, to choose it again. */
+    private void regrant(String location, boolean announce, String messageKey) {
+        showToast(context.i18n().t(messageKey), true);
+        SafPicker.pickToOpen(SafPicker.initialUriFor(
+                Path.of("/storage/emulated/0").resolve(SafPicker.displayPath(location))),
+                picked -> openVaultLocation(picked, announce));
     }
 
-    /** Explains Android's "All files access", then runs {@code retry} once it is granted. */
-    public void requestFileAccess(Runnable retry) {
-        showFileAccessHelp(retry);
-    }
-
-    private static boolean needsFileAccess(Path folder) {
+    /** On a phone, a folder outside the app's own storage is reached only through the picker. */
+    private static boolean isSharedStorage(Path folder) {
         if (!app.thot.platform.Platform.isMobile()) return false;
         String path = folder.toAbsolutePath().toString();
         return path.startsWith("/storage/") || path.startsWith("/sdcard/");
     }
 
-    private static boolean isAccessDenied(Throwable error) {
-        for (Throwable current = error; current != null; current = current.getCause()) {
-            if (current instanceof java.nio.file.AccessDeniedException
-                    || current instanceof java.nio.file.FileSystemException) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /** Opens an existing folder as the current vault, using the platform picker. */
     public void openExistingVault() {
         if (context.isLocked()) return;
-        if (app.thot.platform.Platform.isMobile() && NativeFolderPicker.isAvailable()) {
-            NativeFolderPicker.pick(this::openVaultFolder);
+        if (app.thot.platform.Platform.isMobile()) {
+            SafPicker.pickToOpen(java.util.Optional.empty(), picked -> openVaultLocation(picked, true));
             return;
         }
         Path folder = FileDialogs.chooseDirectory(getScene() == null ? null : getScene().getWindow(),
                 context.i18n().t("welcome.openFolder"), context.hasVault() ? context.vault().root().toString() : null);
         if (folder != null) openVaultFolder(folder);
-    }
-
-    /** Explains and opens Android's special "All files access" screen. */
-    private void showFileAccessHelp() {
-        showFileAccessHelp(null);
-    }
-
-    private void showFileAccessHelp(Runnable retry) {
-        if (app.thot.ui.platform.AndroidPermissions.hasAllFilesAccess()) {
-            if (retry != null) retry.run();
-            return;
-        }
-        stopAccessPoll();
-        if (retry != null) {
-            accessPoll = new javafx.animation.Timeline(
-                    new javafx.animation.KeyFrame(Duration.millis(1000), event -> {
-                        if (app.thot.ui.platform.AndroidPermissions.hasAllFilesAccess()) {
-                            stopAccessPoll();
-                            if (overlays.isOpen()) overlays.closeAll();
-                            retry.run();
-                        }
-                    }));
-            // Enough for the user to grant the permission and come back, without
-            // leaving a timer alive for the whole app session.
-            accessPoll.setCycleCount(300);
-            accessPoll.play();
-        }
-        // This runs on the startup/open path, not from a dialog button: it is
-        // the reliable way to ask MainActivity to open the system screen.
-        app.thot.ui.platform.AndroidPermissions.requestAllFilesAccess();
-        String title = context.i18n().t("welcome.allFilesAccessTitle");
-        String body = context.i18n().t("welcome.allFilesAccess");
-        String open = context.i18n().t("welcome.allFilesAccessOpen");
-        String cancel = context.i18n().t("common.cancel");
-        overlays.showDialog(title, body, List.of(
-                ActionItem.of(cancel, null, this::stopAccessPoll),
-                ActionItem.of(open, Feather.SETTINGS, app.thot.ui.platform.AndroidPermissions::requestAllFilesAccess)));
-    }
-
-    private void stopAccessPoll() {
-        if (accessPoll != null) {
-            accessPoll.stop();
-            accessPoll = null;
-        }
     }
 
     /* ------------------------------------------------------------------ */

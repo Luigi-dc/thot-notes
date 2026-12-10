@@ -130,14 +130,14 @@ GP="$ROOT/thot-mobile/target/gluonfx/aarch64-android/gvm/android_project"
 # the source manifest, but keep the generated project pinned as well.
 sed -i 's/app\.thot\.notes/thot.notes/g' "$GP/app/src/main/AndroidManifest.xml"
 sed -i 's/app\.thot\.notes/thot.notes/g' "$GP/app/build.gradle"
-sed -i "s/android:versionCode='[0-9]*'/android:versionCode='5'/" "$GP/app/src/main/AndroidManifest.xml"
-sed -i "s/android:versionName='[^']*'/android:versionName='2.2.1'/" "$GP/app/src/main/AndroidManifest.xml"
+sed -i "s/android:versionCode='[0-9]*'/android:versionCode='6'/" "$GP/app/src/main/AndroidManifest.xml"
+sed -i "s/android:versionName='[^']*'/android:versionName='2.3.0'/" "$GP/app/src/main/AndroidManifest.xml"
 grep -q "package='thot.notes'" "$GP/app/src/main/AndroidManifest.xml" || {
   echo "ERROR: generated Android package is not thot.notes" >&2
   exit 1
 }
-grep -q "android:versionCode='5'" "$GP/app/src/main/AndroidManifest.xml" || {
-  echo "ERROR: generated Android versionCode is not 5" >&2
+grep -q "android:versionCode='6'" "$GP/app/src/main/AndroidManifest.xml" || {
+  echo "ERROR: generated Android versionCode is not 6" >&2
   exit 1
 }
 mkdir -p "$GP/app/src/main/java/com/thot/android"
@@ -161,6 +161,8 @@ cp "$ROOT/thot-mobile/src/android/java/com/thot/android/ThotRadio.java" \
    "$GP/app/src/main/java/com/thot/android/ThotRadio.java"
 cp "$ROOT/thot-mobile/src/android/java/com/thot/android/ThotShare.java" \
    "$GP/app/src/main/java/com/thot/android/ThotShare.java"
+cp "$ROOT/thot-mobile/src/android/java/com/thot/android/ThotSaf.java" \
+   "$GP/app/src/main/java/com/thot/android/ThotSaf.java"
 python3 - "$GP" <<'PY'
 from pathlib import Path
 import sys
@@ -174,27 +176,11 @@ if "folderPickerThreadStarted" not in s:
         "    private static volatile boolean folderPickerThreadStarted;\n"
         "\n"
         "    public static boolean thotHasAllFilesAccess() {\n"
-        "        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return true;\n"
-        "        boolean granted = android.os.Environment.isExternalStorageManager();\n"
-        "        android.util.Log.d(\"GraalActivity\", \"thotHasAllFilesAccess=\" + granted);\n"
-        "        return granted;\n"
+        "        return false; // all-files access is no longer requested\n"
         "    }\n"
         "\n"
         "    public static void thotOpenAllFilesAccessSettings() {\n"
-        "        android.util.Log.d(\"GraalActivity\", \"thotOpenAllFilesAccessSettings\");\n"
-        "        final MainActivity activity = instance;\n"
-        "        if (activity == null) return;\n"
-        "        activity.runOnUiThread(() -> {\n"
-        "            try {\n"
-        "                Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);\n"
-        "                intent.setData(android.net.Uri.parse(\"package:\" + activity.getPackageName()));\n"
-        "                activity.startActivity(intent);\n"
-        "            } catch (Exception first) {\n"
-        "                try {\n"
-        "                    activity.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));\n"
-        "                } catch (Exception ignored) {}\n"
-        "            }\n"
-        "        });\n"
+        "        // intentionally empty: Thot no longer asks for all-files access\n"
         "    }\n",
         1)
     s = s.replace(
@@ -207,9 +193,15 @@ if "folderPickerThreadStarted" not in s:
         "                    try {\n"
         "                        java.io.File request = new java.io.File(getFilesDir(), \"thot_folder_picker_request\");\n"
         "                        if (request.exists()) {\n"
+        "                            String initial = new String(java.nio.file.Files.readAllBytes(request.toPath()), \"UTF-8\").trim();\n"
         "                            request.delete();\n"
         "                            runOnUiThread(() -> {\n"
         "                                Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);\n"
+        "                                picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION\n"
+        "                                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);\n"
+        "                                if (!initial.isEmpty() && android.os.Build.VERSION.SDK_INT >= 26) {\n"
+        "                                    picker.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, android.net.Uri.parse(initial));\n"
+        "                                }\n"
         "                                startActivityForResult(picker, 9001);\n"
         "                            });\n"
         "                        }\n"
@@ -309,27 +301,11 @@ if "thotOpenAllFilesAccessSettings" not in s:
         "    private static MainActivity   instance;\n"
         "\n"
         "    public static boolean thotHasAllFilesAccess() {\n"
-        "        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return true;\n"
-        "        boolean granted = android.os.Environment.isExternalStorageManager();\n"
-        "        android.util.Log.d(\"GraalActivity\", \"thotHasAllFilesAccess=\" + granted);\n"
-        "        return granted;\n"
+        "        return false; // all-files access is no longer requested\n"
         "    }\n"
         "\n"
         "    public static void thotOpenAllFilesAccessSettings() {\n"
-        "        android.util.Log.d(\"GraalActivity\", \"thotOpenAllFilesAccessSettings\");\n"
-        "        final MainActivity activity = instance;\n"
-        "        if (activity == null) return;\n"
-        "        activity.runOnUiThread(() -> {\n"
-        "            try {\n"
-        "                Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);\n"
-        "                intent.setData(android.net.Uri.parse(\"package:\" + activity.getPackageName()));\n"
-        "                activity.startActivity(intent);\n"
-        "            } catch (Exception first) {\n"
-        "                try {\n"
-        "                    activity.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));\n"
-        "                } catch (Exception ignored) {}\n"
-        "            }\n"
-        "        });\n"
+        "        // intentionally empty: Thot no longer asks for all-files access\n"
         "    }\n",
         1)
 if "writeThotAllFilesAccessStatus" not in s:
@@ -794,7 +770,11 @@ CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang
 mkdir -p "$GP/app/src/main/jniLibs/arm64-v8a"
 "$CC" -shared -fPIC -Wl,-z,max-page-size=16384 \
     -o "$GP/app/src/main/jniLibs/arm64-v8a/libthotpicker.so" \
-    "$ROOT/thot-mobile/src/android/jni/folder-picker.c" -llog
+    "$ROOT/thot-mobile/src/android/jni/folder-picker.c" \
+    "$ROOT/thot-mobile/src/android/jni/saf-bridge.c" -llog -ldl
+# Gluon's libfreetype.so (NDK r20) has a RELRO end Play flags on 16 KB devices:
+# use ours, rebuilt by scripts/build-freetype-android.sh.
+cp "$ROOT/thot-mobile/src/android/lib/arm64-v8a/libfreetype.so" "$GP/app/src/main/jniLibs/arm64-v8a/libfreetype.so"
 
 if [ "$VARIANT" = "release" ]; then
   KS_FILE="$ROOT/thot-mobile/keystore.jks"

@@ -1,11 +1,9 @@
 package app.thot.core.vault;
 
-import app.thot.core.storage.AtomicFileWriter;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
@@ -46,9 +44,13 @@ public final class UserGuide {
 
     /** Writes the guide into {@code root} unless a file with its name already exists. */
     public static boolean writeIfAbsent(Path root, String language) throws IOException {
-        Path target = root.resolve(fileName(language));
-        if (Files.exists(target)) return false;
-        AtomicFileWriter.writeAtomically(target, content(language));
+        return writeIfAbsent(new app.thot.core.storage.NioVaultStorage(root), language);
+    }
+
+    public static boolean writeIfAbsent(app.thot.core.storage.VaultStorage storage, String language) throws IOException {
+        String target = fileName(language);
+        if (storage.exists(target)) return false;
+        app.thot.core.storage.StorageWrites.writeAtomically(storage, target, content(language));
         return true;
     }
 }

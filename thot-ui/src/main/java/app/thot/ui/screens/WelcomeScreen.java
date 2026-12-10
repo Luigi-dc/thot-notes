@@ -7,7 +7,6 @@ import app.thot.ui.app.Screen;
 import app.thot.ui.nav.Ui;
 import app.thot.platform.FileDialogs;
 import app.thot.platform.Platform;
-import app.thot.ui.platform.NativeFolderPicker;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -21,6 +20,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.feather.Feather;
 
+import app.thot.ui.platform.SafPicker;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -131,26 +131,31 @@ public final class WelcomeScreen implements Screen {
 
     private void refreshRecents() {
         recents.getChildren().clear();
-        List<Path> paths = context.settings().recentVaults();
-        if (paths.isEmpty()) {
+        List<String> locations = context.settings().recentVaults();
+        if (locations.isEmpty()) {
             Label empty = new Label(context.i18n().t("welcome.noRecent"));
             empty.getStyleClass().add("caption");
             recents.getChildren().add(empty);
             return;
         }
-        for (Path path : paths) {
-            boolean available = Files.isDirectory(path);
+        for (String location : locations) {
+            boolean saf = SafPicker.isSaf(location);
+            // A shared folder on a phone is offered too: opening it asks for the folder again.
+            boolean available = saf || app.thot.platform.Platform.isMobile() && location.startsWith("/storage/")
+                    || Files.isDirectory(Path.of(location));
+            String shown = saf ? SafPicker.displayPath(location) : location;
             HBox row = new HBox(10);
             row.getStyleClass().add("recent-row");
             row.setAlignment(Pos.CENTER_LEFT);
             Node icon = Ui.icon(available ? Feather.FOLDER : Feather.ALERT_CIRCLE, 16);
             VBox text = new VBox(1);
-            Label name = new Label(path.getFileName() == null ? path.toString() : path.getFileName().toString());
+            Label name = new Label(shown.substring(shown.lastIndexOf('/') + 1).isEmpty() ? shown
+                    : shown.substring(shown.lastIndexOf('/') + 1));
             name.getStyleClass().add("card-title");
-            Label location = new Label(path.toString());
-            location.getStyleClass().add("recent-path");
-            location.setWrapText(false);
-            text.getChildren().addAll(name, location);
+            Label where = new Label(shown);
+            where.getStyleClass().add("recent-path");
+            where.setWrapText(false);
+            text.getChildren().addAll(name, where);
             HBox.setHgrow(text, Priority.ALWAYS);
             Region spacer = new Region();
             HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -158,20 +163,14 @@ public final class WelcomeScreen implements Screen {
             state.getStyleClass().add("micro");
             row.getChildren().addAll(icon, text, spacer, state);
             row.setDisable(!available);
-            if (available) row.setOnMouseClicked(event -> openFolder(path));
+            if (available) row.setOnMouseClicked(event -> shell.openVaultLocation(location, false));
             recents.getChildren().add(row);
         }
     }
 
     private void openVault() {
-        if (app.thot.platform.Platform.isMobile() && app.thot.ui.platform.NativeFolderPicker.isAvailable()) {
-            app.thot.ui.platform.NativeFolderPicker.pick(folder -> {
-                try {
-                    openFolder(folder);
-                } catch (RuntimeException ex) {
-                    shell.showToast(ex.toString(), true);
-                }
-            });
+        if (app.thot.platform.Platform.isMobile()) {
+            shell.openExistingVault();
             return;
         }
         Path folder = FileDialogs.chooseDirectory(window(), context.i18n().t("welcome.openFolder"), null);
@@ -179,8 +178,6 @@ public final class WelcomeScreen implements Screen {
     }
 
     private void openFolder(Path folder) {
-        // The shell asks for Android's "All files access" when the folder is
-        // in shared storage, then opens it.
         shell.openVaultFolder(folder, false);
     }
 

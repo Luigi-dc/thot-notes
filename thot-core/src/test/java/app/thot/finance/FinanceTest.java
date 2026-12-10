@@ -601,7 +601,7 @@ class FinanceTest {
         }
 
         assertThrows(IOException.class,
-                () -> FinanceBackup.restore(tmp, "Finanze", malicious));
+                () -> FinanceBackup.restore(new app.thot.core.storage.NioVaultStorage(tmp), "Finanze", malicious));
         assertFalse(Files.exists(tmp.resolve("Finanze").resolve("escape.txt")));
     }
 

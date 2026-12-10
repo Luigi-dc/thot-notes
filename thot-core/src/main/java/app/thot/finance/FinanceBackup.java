@@ -1,22 +1,21 @@
 package app.thot.finance;
 
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
-import java.io.File;
+import app.thot.core.storage.StorageWrites;
+import app.thot.core.storage.VaultStorage;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -25,7 +24,8 @@ import java.util.zip.ZipOutputStream;
  * ZIP snapshots of the finance folder. Snapshots live in
  * {@code Finanze/.backups/}, are excluded from the archive itself, and never
  * include the rebuildable search index. Restores are preceded by a safety
- * snapshot and validated against path traversal.
+ * snapshot and validated against path traversal. Finance data is small, so
+ * archives are built and read in memory and go through the vault's storage.
  */
 public final class FinanceBackup {
 
@@ -34,184 +34,128 @@ public final class FinanceBackup {
 
     private FinanceBackup() {}
 
+    /** {@code path} is absolute ({@link VaultStorage#displayRoot()}-based). */
     public record Snapshot(Path path, String name, Instant created, long bytes) {}
 
-    public static Path create(Path vaultRoot, String folderName) throws IOException {
-        Path finance = financeFolder(vaultRoot, folderName);
-        Path backups = backupsFolder(finance);
-        Files.createDirectories(backups);
-        Files.createDirectories(finance);
-
-        Path temp = Files.createTempFile(backups, "snapshot-", ".tmp");
-        try {
-            try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(temp));
-                 ZipOutputStream zip = new ZipOutputStream(out)) {
-                try (Stream<Path> stream = Files.walk(finance)) {
-                    for (Path path : stream.sorted().toList()) {
-                        if (Files.isSymbolicLink(path) || !Files.isRegularFile(path)
-                                || path.startsWith(backups)) continue;
-                        String name = finance.relativize(path).toString().replace(File.separatorChar, '/');
-                        if (name.isBlank() || name.startsWith(".backups/")) continue;
-                        zip.putNextEntry(new ZipEntry(name));
-                        Files.copy(path, zip);
-                        zip.closeEntry();
-                    }
-                }
-            }
-            Path target = backups.resolve("finanze-" + STAMP.format(Instant.now()) + "-"
-                    + UUID.randomUUID().toString().substring(0, 6) + ".zip");
-            moveAtomically(temp, target);
-            return target;
-        } finally {
-            Files.deleteIfExists(temp);
+    public static Path create(VaultStorage storage, String folderName) throws IOException {
+        String finance = financeFolder(folderName);
+        Map<String, byte[]> files = new LinkedHashMap<>();
+        String prefix = finance + "/";
+        for (VaultStorage.Entry e : storage.walk()) {
+            if (e.directory() || !e.path().startsWith(prefix)) continue;
+            String name = e.path().substring(prefix.length());
+            if (name.startsWith(".backups/") || name.matches(".*\\.tmp\\.\\d+(\\.ok)?")) continue;
+            files.put(name, storage.readAllBytes(e.path()));
         }
+        String target = backupsFolder(finance) + "/finanze-" + STAMP.format(Instant.now()) + "-"
+                + UUID.randomUUID().toString().substring(0, 6) + ".zip";
+        StorageWrites.writeAtomically(storage, target, zip(files));
+        return storage.displayRoot().resolve(target);
     }
 
-    public static List<Snapshot> list(Path vaultRoot, String folderName) throws IOException {
-        Path finance = financeFolder(vaultRoot, folderName);
-        Path backups = backupsFolder(finance);
-        if (!Files.isDirectory(backups)) return List.of();
+    public static List<Snapshot> list(VaultStorage storage, String folderName) throws IOException {
         List<Snapshot> result = new ArrayList<>();
-        try (Stream<Path> stream = Files.list(backups)) {
-            for (Path path : stream.filter(Files::isRegularFile)
-                    .filter(p -> p.getFileName().toString().endsWith(".zip")).toList()) {
-                result.add(new Snapshot(path, path.getFileName().toString(),
-                        Files.getLastModifiedTime(path).toInstant(), Files.size(path)));
-            }
+        for (VaultStorage.Entry e : storage.list(backupsFolder(financeFolder(folderName)))) {
+            String name = e.path().substring(e.path().lastIndexOf('/') + 1);
+            if (e.directory() || !name.endsWith(".zip")) continue;
+            result.add(new Snapshot(storage.displayRoot().resolve(e.path()), name,
+                    Instant.ofEpochMilli(e.modified()), e.size()));
         }
         result.sort(Comparator.comparing(Snapshot::created).reversed());
         return result;
     }
 
     /**
-     * Extracts the snapshot into a temporary folder, creates a safety snapshot,
-     * then replaces the finance data (keeping {@code .backups}). Returns the
-     * safety snapshot path.
+     * Reads the snapshot, creates a safety snapshot, then replaces the finance
+     * data (keeping {@code .backups}). Returns the safety snapshot path.
      */
-    public static Path restore(Path vaultRoot, String folderName, Path snapshot) throws IOException {
-        Path finance = financeFolder(vaultRoot, folderName);
-        Path backups = backupsFolder(finance);
-        Path source = snapshot.toAbsolutePath().normalize();
-        if (!source.startsWith(backups.toAbsolutePath().normalize()) || !Files.isRegularFile(source)) {
+    public static Path restore(VaultStorage storage, String folderName, Path snapshot) throws IOException {
+        String finance = financeFolder(folderName);
+        String source = backupKey(storage, finance, snapshot);
+        Map<String, byte[]> files = unzip(storage.readAllBytes(source));
+        Path safety = create(storage, folderName);
+        try {
+            replaceData(storage, finance, files);
+        } catch (IOException failure) {
+            try {
+                replaceData(storage, finance, unzip(storage.readAllBytes(backupKey(storage, finance, safety))));
+            } catch (IOException rollbackFailure) {
+                failure.addSuppressed(rollbackFailure);
+            }
+            throw failure;
+        }
+        return safety;
+    }
+
+    public static void delete(VaultStorage storage, String folderName, Path snapshot) throws IOException {
+        String source = backupKey(storage, financeFolder(folderName), snapshot);
+        if (storage.exists(source)) storage.delete(source);
+    }
+
+    /** The storage key of a snapshot, refused unless it is a file in the backups folder. */
+    private static String backupKey(VaultStorage storage, String finance, Path snapshot) throws IOException {
+        Path root = storage.displayRoot();
+        Path absolute = snapshot.toAbsolutePath().normalize();
+        String backups = backupsFolder(finance);
+        if (!absolute.startsWith(root)) throw new IOException("snapshot non valido");
+        String key = VaultStorage.normalize(root.relativize(absolute).toString());
+        if (!VaultStorage.parent(key).equals(backups) || !key.endsWith(".zip")
+                || storage.stat(key).map(VaultStorage.Entry::directory).orElse(true)) {
             throw new IOException("snapshot non valido");
         }
-
-        Path tempRoot = vaultRoot.resolve(".thot");
-        Files.createDirectories(tempRoot);
-        Path temp = Files.createTempDirectory(tempRoot, "restore-");
-        try {
-            extract(source, temp);
-            Path safety = create(vaultRoot, folderName);
-            try {
-                deleteDataFiles(finance, backups);
-                copyTree(temp, finance);
-            } catch (IOException failure) {
-                Path rollback = Files.createTempDirectory(tempRoot, "rollback-");
-                try {
-                    extract(safety, rollback);
-                    deleteDataFiles(finance, backups);
-                    copyTree(rollback, finance);
-                } catch (IOException rollbackFailure) {
-                    failure.addSuppressed(rollbackFailure);
-                } finally {
-                    deleteTree(rollback);
-                }
-                throw failure;
-            }
-            return safety;
-        } finally {
-            deleteTree(temp);
-        }
+        return key;
     }
 
-    public static void delete(Path vaultRoot, String folderName, Path snapshot) throws IOException {
-        Path backups = backupsFolder(financeFolder(vaultRoot, folderName)).toAbsolutePath().normalize();
-        Path source = snapshot.toAbsolutePath().normalize();
-        if (!source.startsWith(backups)) throw new IOException("snapshot non valido");
-        Files.deleteIfExists(source);
+    private static String financeFolder(String folderName) throws IOException {
+        String name = VaultStorage.normalize(folderName == null || folderName.isBlank() ? "Finanze" : folderName.strip());
+        if (name.isEmpty() || name.equals(".") || name.contains("..")) throw new IOException("cartella finanze non valida");
+        return name;
     }
 
-    private static Path financeFolder(Path vaultRoot, String folderName) throws IOException {
-        String name = folderName == null || folderName.isBlank() ? "Finanze" : folderName.strip();
-        Path root = vaultRoot.toAbsolutePath().normalize();
-        Path folder = root.resolve(name).normalize();
-        if (!folder.startsWith(root) || folder.equals(root)) {
-            throw new IOException("cartella finanze non valida");
-        }
-        return folder;
+    private static String backupsFolder(String financeFolder) {
+        return financeFolder + "/.backups";
     }
 
-    private static Path backupsFolder(Path financeFolder) {
-        return financeFolder.resolve(".backups");
-    }
-
-    private static void extract(Path zipFile, Path targetRoot) throws IOException {
-        Path root = targetRoot.toAbsolutePath().normalize();
-        try (InputStream in = Files.newInputStream(zipFile);
-             ZipInputStream zip = new ZipInputStream(new BufferedInputStream(in))) {
-            ZipEntry entry;
-            while ((entry = zip.getNextEntry()) != null) {
-                String name = entry.getName().replace('\\', '/');
-                if (name.isBlank() || name.startsWith("/") || name.contains("../")) {
-                    throw new IOException("archivio non valido");
-                }
-                Path target = root.resolve(name).normalize();
-                if (!target.startsWith(root)) throw new IOException("archivio non valido");
-                if (entry.isDirectory()) {
-                    Files.createDirectories(target);
-                } else {
-                    Path parent = target.getParent();
-                    if (parent != null) Files.createDirectories(parent);
-                    Files.copy(zip, target, StandardCopyOption.REPLACE_EXISTING);
-                }
+    private static byte[] zip(Map<String, byte[]> files) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+            for (var file : files.entrySet()) {
+                zip.putNextEntry(new ZipEntry(file.getKey()));
+                zip.write(file.getValue());
                 zip.closeEntry();
             }
         }
+        return bytes.toByteArray();
     }
 
-    private static void deleteDataFiles(Path finance, Path backups) throws IOException {
-        if (!Files.isDirectory(finance)) return;
-        try (Stream<Path> stream = Files.walk(finance)) {
-            List<Path> paths = stream.sorted(Comparator.reverseOrder()).toList();
-            for (Path path : paths) {
-                if (path.equals(finance) || path.startsWith(backups)) continue;
-                Files.deleteIfExists(path);
-            }
-        }
-    }
-
-    private static void copyTree(Path source, Path target) throws IOException {
-        Files.createDirectories(target);
-        try (Stream<Path> stream = Files.walk(source)) {
-            for (Path path : stream.sorted().toList()) {
-                Path destination = target.resolve(source.relativize(path).toString());
-                if (Files.isDirectory(path)) {
-                    Files.createDirectories(destination);
-                } else {
-                    Path parent = destination.getParent();
-                    if (parent != null) Files.createDirectories(parent);
-                    Files.copy(path, destination, StandardCopyOption.REPLACE_EXISTING);
+    private static Map<String, byte[]> unzip(byte[] archive) throws IOException {
+        Map<String, byte[]> files = new LinkedHashMap<>();
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(archive))) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                String name = entry.getName().replace('\\', '/');
+                if (name.isBlank() || name.startsWith("/") || name.contains("../") || name.equals("..")) {
+                    throw new IOException("archivio non valido");
                 }
+                if (!entry.isDirectory()) files.put(VaultStorage.normalize(name), zip.readAllBytes());
+                zip.closeEntry();
             }
         }
+        return files;
     }
 
-    private static void deleteTree(Path root) {
-        if (root == null || !Files.exists(root)) return;
-        try (Stream<Path> stream = Files.walk(root)) {
-            for (Path path : stream.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(path);
-            }
-        } catch (IOException ignored) {
-            // Best effort in the temporary folder; the restore already succeeded or failed earlier.
+    /** Deletes the finance data files (not the backups) and writes {@code files} in their place. */
+    private static void replaceData(VaultStorage storage, String finance, Map<String, byte[]> files) throws IOException {
+        String prefix = finance + "/";
+        String backups = backupsFolder(finance) + "/";
+        List<VaultStorage.Entry> entries = new ArrayList<>(storage.walk());
+        entries.sort(Comparator.comparing(VaultStorage.Entry::path).reversed());
+        for (VaultStorage.Entry e : entries) {
+            if (!e.path().startsWith(prefix) || e.path().startsWith(backups) || e.path().equals(backups.substring(0, backups.length() - 1))) continue;
+            storage.delete(e.path());
         }
-    }
-
-    private static void moveAtomically(Path source, Path target) throws IOException {
-        try {
-            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException ex) {
-            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+        for (var file : files.entrySet()) {
+            StorageWrites.writeAtomically(storage, prefix + file.getKey(), file.getValue());
         }
     }
 }

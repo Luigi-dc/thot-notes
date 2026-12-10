@@ -13,12 +13,6 @@ public final class AndroidStorage {
 
     private AndroidStorage() {}
 
-    public static boolean requestAllFilesAccess() {
-        if (!Platform.isMobile()) return false;
-        AndroidPermissions.requestAllFilesAccess();
-        return true;
-    }
-
     public static Path exportRoot() {
         if (!Platform.isMobile()) return null;
         try {

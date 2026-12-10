@@ -1,11 +1,13 @@
 package app.thot.core.sync;
 
+import app.thot.core.storage.NioVaultStorage;
+import app.thot.core.storage.VaultStorage;
+
 import app.thot.core.settings.AppSettings;
 import app.thot.core.storage.AtomicFileWriter;
 import app.thot.core.vault.VaultConfig;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
@@ -26,8 +28,8 @@ public final class BackgroundSync {
         settings.load();
         SyncDevices devices = new SyncDevices(dataDir.resolve("sync-devices.properties"), "Thot");
         String lastVault = settings.lastVault();
-        Path root = lastVault.isBlank() ? null : Path.of(lastVault);
-        boolean open = root != null && Files.isDirectory(root);
+        VaultStorage root = lastVault.isBlank() ? null : opener.apply(lastVault);
+        boolean open = root != null && root.exists(".thot");
         SyncService service = new SyncService(devices,
                 () -> open ? local(devices, root) : null,
                 new SyncService.Listener() {
@@ -45,11 +47,18 @@ public final class BackgroundSync {
         return service;
     }
 
-    private static SyncSession.Local local(SyncDevices devices, Path root) {
+    private static SyncSession.Local local(SyncDevices devices, VaultStorage root) {
         String name = VaultConfig.load(root).name();
         return new SyncSession.Local(devices.id(), devices.name(), root,
-                name == null || name.isBlank() ? root.getFileName().toString() : name);
+                name == null || name.isBlank() ? String.valueOf(root.displayRoot().getFileName()) : name);
     }
+
+    /**
+     * Opens the vault the app last used, from its saved location (a folder path
+     * or, on Android, a SAF tree URI). The app sets this before starting.
+     */
+    public static volatile java.util.function.Function<String, VaultStorage> opener =
+            location -> new NioVaultStorage(Path.of(location));
 
     /** Runs until the process ends, which is how the app takes over again. */
     public static void run(Path dataDir, Path radioState) {

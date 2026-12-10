@@ -98,7 +98,7 @@ class NewVaultUiTest extends ApplicationTest {
         assertTrue(Files.isRegularFile(target.resolve(".thot").resolve("config.yml")));
         assertEquals(target, context.vault().root());
         assertEquals("My Notes", context.vault().config().name());
-        assertTrue(context.settings().recentVaults().contains(target));
+        assertTrue(context.settings().recentVaults().contains(target.toString()));
     }
 
     @Test

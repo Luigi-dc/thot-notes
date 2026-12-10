@@ -213,11 +213,25 @@ public final class NoteSession {
         final long epoch = pathEpoch;
         final Path target = path;
         if (target == null) return;
+        final String expected = lastPersistedText;
         saveState.set(SaveState.SAVING);
         context.io().submit(() -> {
             try {
                 synchronized (ioLock) {
                     if (generation != saveGeneration || epoch != pathEpoch || disposed) return;
+                    // Another app may have written the note since Thot last saved it, unnoticed yet
+                    // (SAF has no folder watch, only a poll): never write over that.
+                    if (!force && expected != null && context.vault().exists(target)) {
+                        String disk = context.vault().read(target);
+                        if (!disk.equals(expected) && !disk.equals(snapshot)) {
+                            Platform.runLater(() -> {
+                                if (disposed || generation != saveGeneration || epoch != pathEpoch) return;
+                                saveState.set(SaveState.UNSAVED);
+                                checkExternalAsync();
+                            });
+                            return;
+                        }
+                    }
                     context.vault().writeNote(target, snapshot);
                 }
                 NoteMeta freshMeta;
@@ -267,8 +281,8 @@ public final class NoteSession {
         context.io().submit(() -> {
             try {
                 Path absolute = context.vault().resolve(target);
-                if (!Files.isRegularFile(absolute)) return;
-                String disk = Files.readString(absolute);
+                if (!context.vault().exists(target)) return;
+                String disk = context.vault().read(target);
                 NoteMeta fresh = context.vault().readMeta(absolute);
                 Platform.runLater(() -> {
                     if (disposed || epoch != pathEpoch || !target.equals(path)) return;

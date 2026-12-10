@@ -319,7 +319,7 @@ public final class SyncService implements Closeable {
     void autoTick(long now) throws IOException {
         if (!running) return;
         SyncSession.Local local = auto ? vault.get() : null;
-        SyncState state = local == null ? null : new SyncState(local.vault());
+        SyncState state = local == null ? null : new SyncState(local.storage());
         if (state == null || state.vaultId().isBlank() || devices.peers().isEmpty()) {
             publish("", "");
             return;
@@ -363,7 +363,7 @@ public final class SyncService implements Closeable {
 
     private static Map<String, String> hashesOf(SyncSession.Local local) throws IOException {
         Map<String, String> hashes = new java.util.TreeMap<>();
-        for (SyncFile file : VaultManifest.scan(local.vault()).values()) hashes.put(file.path(), file.hash());
+        for (SyncFile file : VaultManifest.scan(local.storage()).values()) hashes.put(file.path(), file.hash());
         return hashes;
     }
 

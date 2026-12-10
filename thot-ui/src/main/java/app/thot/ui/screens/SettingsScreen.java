@@ -90,8 +90,6 @@ public final class SettingsScreen implements Screen {
     private CheckBox snapshots;
     private Spinner<Integer> retention;
     private Label indexBackend;
-    private Button fileAccess;
-    private Label fileAccessStatus;
     private Label indexFile;
     private Label notesCount;
 
@@ -468,33 +466,6 @@ public final class SettingsScreen implements Screen {
         shell.overlays().showContentSheet(context.i18n().t("finance.export"), scroll, null);
     }
 
-    /** Says whether the permission is there; a grey button that looked disabled did not. Android only. */
-    private Node fileAccessRow() {
-        Label label = new Label(context.i18n().t("settings.fileAccess"));
-        label.getStyleClass().add("settings-label");
-        fileAccessStatus = new Label();
-        fileAccessStatus.getStyleClass().add("settings-hint");
-        fileAccessStatus.setWrapText(true);
-        VBox text = new VBox(2, label, fileAccessStatus);
-        text.setMinWidth(0);
-        HBox.setHgrow(text, Priority.ALWAYS);
-        HBox line = new HBox(12, text, fileAccess);
-        line.setAlignment(Pos.CENTER_LEFT);
-        boolean phone = app.thot.platform.Platform.isMobile();
-        line.setVisible(phone);
-        line.setManaged(phone);
-        refreshFileAccess();
-        return line;
-    }
-
-    private void refreshFileAccess() {
-        if (fileAccessStatus == null || !app.thot.platform.Platform.isMobile()) return;
-        boolean granted = app.thot.ui.platform.AndroidPermissions.hasAllFilesAccess();
-        fileAccessStatus.setText(context.i18n().t(granted ? "settings.fileAccessGranted" : "settings.fileAccessMissing"));
-        fileAccess.setVisible(!granted);
-        fileAccess.setManaged(!granted);
-    }
-
     private VBox vaultCard() {
         Label vaultPath = new Label(context.hasVault() ? context.vault().root().toString() : "—");
         vaultPath.getStyleClass().add("vault-path");
@@ -512,14 +483,6 @@ public final class SettingsScreen implements Screen {
         openExisting.setId("settings-open-existing");
         openExisting.getStyleClass().add("button-secondary");
         openExisting.setOnAction(event -> shell.openExistingVault());
-        fileAccess = new Button(context.i18n().t("settings.fileAccessGrant"));
-        fileAccess.setId("settings-file-access");
-        fileAccess.getStyleClass().add("button-secondary");
-        fileAccess.setMinWidth(Region.USE_PREF_SIZE);
-        fileAccess.setOnAction(event -> {
-            app.thot.ui.platform.AndroidPermissions.requestAllFilesAccess();
-            shell.showToast(context.i18n().t("settings.fileAccessOpen"), false);
-        });
         Button open = new Button(context.i18n().t("action.openFolder"));
         open.setId("settings-open-vault");
         open.getStyleClass().add("button-secondary");
@@ -558,7 +521,6 @@ public final class SettingsScreen implements Screen {
 
         VBox card = card("settings.vault",
                 row("settings.vaultFolder", null, new VBox(4, vaultPath, vaultActions)),
-                fileAccessRow(),
                 row("common.name", null, nameBox),
                 row("settings.dataLocation", null, notesCount));
         registerFilter(card, "settings.vault settings.vaultFolder common.name settings.dataLocation");
@@ -661,7 +623,6 @@ public final class SettingsScreen implements Screen {
                 javafx.util.Duration.seconds(3), event -> {
                     if (root.getScene() == null) return;
                     refresh.run();
-                    refreshFileAccess();
                 }));
         syncStatusTimer.setCycleCount(javafx.animation.Animation.INDEFINITE);
         syncStatusTimer.play();

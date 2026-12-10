@@ -45,7 +45,24 @@ public final class ThotNative {
                 }
             }
         }
+        if (!loaded) loaded = loadFromApk();
         return loaded;
+    }
+
+    /** The APK keeps native libraries uncompressed inside base.apk, where GraalVM's library path does not look. */
+    private static boolean loadFromApk() {
+        try {
+            for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of("/proc/self/maps"))) {
+                int at = line.indexOf('/');
+                if (at >= 0 && line.endsWith("/base.apk")) {
+                    System.load(line.substring(at) + "!/lib/arm64-v8a/libthotpicker.so");
+                    return true;
+                }
+            }
+        } catch (Throwable error) {
+            System.err.println("[thot-native] load from apk failed: " + error);
+        }
+        return false;
     }
 
     public static boolean isLoaded() {

@@ -7,7 +7,6 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 import org.yaml.snakeyaml.representer.Representer;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -38,13 +37,18 @@ public record VaultConfig(
     }
 
     public static VaultConfig load(Path root) {
-        Path file = root.resolve(".thot").resolve("config.yml");
-        if (!Files.isRegularFile(file)) return defaults(root.getFileName() == null ? "Vault" : root.getFileName().toString());
+        return load(new app.thot.core.storage.NioVaultStorage(root));
+    }
+
+    public static VaultConfig load(app.thot.core.storage.VaultStorage storage) {
+        Path root = storage.displayRoot();
+        String fallback = root.getFileName() == null ? "Vault" : root.getFileName().toString();
         try {
-            Object loaded = new Yaml(new SafeConstructor(new LoaderOptions())).load(Files.readString(file));
+            if (!storage.exists(CONFIG)) return defaults(fallback);
+            Object loaded = new Yaml(new SafeConstructor(new LoaderOptions())).load(storage.readString(CONFIG));
             if (loaded instanceof Map<?, ?> map) {
                 return new VaultConfig(
-                        text(map.get("name"), root.getFileName() == null ? "Vault" : root.getFileName().toString()),
+                        text(map.get("name"), fallback),
                         text(map.get("attachments"), DEFAULT_ATTACHMENTS),
                         text(map.get("dailyNotes"), DEFAULT_DAILY),
                         text(map.get("templates"), DEFAULT_TEMPLATES),
@@ -55,11 +59,17 @@ public record VaultConfig(
         } catch (IOException | RuntimeException ignored) {
             // A broken config must not make the vault inaccessible; defaults remain valid.
         }
-        return defaults(root.getFileName() == null ? "Vault" : root.getFileName().toString());
+        return defaults(fallback);
     }
 
+    private static final String CONFIG = ".thot/config.yml";
+
     public void save(Path root) throws IOException {
-        Files.createDirectories(root.resolve(".thot"));
+        save(new app.thot.core.storage.NioVaultStorage(root));
+    }
+
+    public void save(app.thot.core.storage.VaultStorage storage) throws IOException {
+        storage.createDirectories(".thot");
         DumperOptions options = new DumperOptions();
         options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
         options.setPrettyFlow(true);
@@ -71,8 +81,7 @@ public record VaultConfig(
         map.put("snapshots", snapshotsEnabled);
         map.put("snapshotRetention", snapshotRetention);
         String yaml = new Yaml(new SafeConstructor(new LoaderOptions()), new Representer(options), options).dump(map);
-        app.thot.core.storage.AtomicFileWriter.writeAtomically(
-                root.resolve(".thot").resolve("config.yml"),
+        app.thot.core.storage.StorageWrites.writeAtomically(storage, CONFIG,
                 "# Thot vault configuration\n" + yaml);
     }
 

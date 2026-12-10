@@ -1,7 +1,9 @@
 package app.thot.finance;
 
 import java.io.IOException;
-import java.nio.file.Files;
+import app.thot.core.storage.NioVaultStorage;
+import app.thot.core.storage.StorageWrites;
+import app.thot.core.storage.VaultStorage;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -16,7 +18,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
-import java.util.stream.Stream;
 
 /**
  * Finance facade. The CSVs under {@code Finanze/} are the single source of truth;
@@ -25,7 +26,7 @@ import java.util.stream.Stream;
  */
 public final class FinanceService implements AutoCloseable {
 
-    private final Path vaultRoot;
+    private final VaultStorage storage;
     private final FinanceConfigStore configStore = new FinanceConfigStore();
     private final FinanceCsv csv = new FinanceCsv();
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
@@ -42,15 +43,23 @@ public final class FinanceService implements AutoCloseable {
      * {@link MemoryFinanceIndex}.
      */
     public FinanceService(Path vaultRoot, FinanceIndex index) {
-        this.vaultRoot = vaultRoot;
+        this(new NioVaultStorage(vaultRoot), index);
+    }
+
+    public FinanceService(VaultStorage storage, FinanceIndex index) {
+        this.storage = storage;
         this.index = index;
         this.sqlite = false;
         this.fallbackReason = "";
     }
 
     public FinanceService(Path vaultRoot) {
-        this.vaultRoot = vaultRoot;
-        Path indexFile = vaultRoot.resolve(".thot").resolve("finance.db");
+        this(new NioVaultStorage(vaultRoot));
+    }
+
+    public FinanceService(VaultStorage storage) {
+        this.storage = storage;
+        Path indexFile = storage.privateDir().resolve("finance.db");
         if (Boolean.getBoolean("thot.mobile")) {
             // sqlite-jdbc has no Android native library.  Opening it extracts a
             // .so and logs an UnsatisfiedLinkError before the fallback starts;
@@ -72,7 +81,8 @@ public final class FinanceService implements AutoCloseable {
 
     /** Loads config and every month CSV, rebuilding the index. */
     public synchronized void load() throws IOException {
-        config = FinanceConfigStore.normalize(configStore.load(configFile()));
+        config = FinanceConfigStore.normalize(storage.exists(configFile())
+                ? configStore.fromJsonOrEmpty(storage.readString(configFile())) : new FinanceConfig());
         List<Transaction> all = scanAll();
         index.rebuild(all);
         mirror.clear();
@@ -91,7 +101,7 @@ public final class FinanceService implements AutoCloseable {
 
     public synchronized void saveConfig() throws IOException {
         config = FinanceConfigStore.normalize(config);
-        configStore.save(configFile(), config);
+        StorageWrites.writeAtomically(storage, configFile(), configStore.toJson(config));
     }
 
     /** Summary shown by the import wizard before writing anything. */
@@ -550,11 +560,11 @@ public final class FinanceService implements AutoCloseable {
     /** Creates a ZIP snapshot in {@code Finanze/.backups} and returns its path. */
     public synchronized Path createBackup() throws IOException {
         saveConfig();
-        return FinanceBackup.create(vaultRoot, folderName());
+        return FinanceBackup.create(storage, folderName());
     }
 
     public synchronized List<FinanceBackup.Snapshot> backups() throws IOException {
-        return FinanceBackup.list(vaultRoot, folderName());
+        return FinanceBackup.list(storage, folderName());
     }
 
     /**
@@ -562,13 +572,13 @@ public final class FinanceService implements AutoCloseable {
      * service. Returns the safety snapshot path.
      */
     public synchronized Path restoreBackup(Path snapshot) throws IOException {
-        Path safety = FinanceBackup.restore(vaultRoot, folderName(), snapshot);
+        Path safety = FinanceBackup.restore(storage, folderName(), snapshot);
         reload();
         return safety;
     }
 
     public synchronized void deleteBackup(Path snapshot) throws IOException {
-        FinanceBackup.delete(vaultRoot, folderName(), snapshot);
+        FinanceBackup.delete(storage, folderName(), snapshot);
     }
 
     /** Reloads config and CSVs after an external operation and notifies listeners. */
@@ -663,37 +673,30 @@ public final class FinanceService implements AutoCloseable {
         return name == null || name.isBlank() ? "Finanze" : name;
     }
 
-    private Path configFile() {
-        return vaultRoot.resolve(folderName()).resolve(".config.json");
+    private String configFile() {
+        return folderName() + "/.config.json";
     }
 
-    private Path monthFile(YearMonth month) {
-        return vaultRoot.resolve(folderName())
-                .resolve(String.valueOf(month.getYear()))
-                .resolve(month.toString() + ".csv");
+    private String monthFile(YearMonth month) {
+        return folderName() + "/" + month.getYear() + "/" + month + ".csv";
     }
 
     private List<Transaction> readMonth(YearMonth month) throws IOException {
-        Path file = monthFile(month);
-        return Files.isRegularFile(file) ? csv.read(file) : new ArrayList<>();
+        String file = monthFile(month);
+        return storage.exists(file) ? csv.parse(storage.readString(file)) : new ArrayList<>();
     }
 
+    /** Writes atomically so a crash never leaves a truncated month file. */
     private void writeMonth(YearMonth month, List<Transaction> list) throws IOException {
-        Path file = monthFile(month);
-        if (file.getParent() != null) Files.createDirectories(file.getParent());
-        csv.write(file, list);
+        StorageWrites.writeAtomically(storage, monthFile(month), csv.serialize(list));
     }
 
     private List<Transaction> scanAll() throws IOException {
-        Path folder = vaultRoot.resolve(folderName());
-        if (!Files.isDirectory(folder)) return List.of();
+        String prefix = folderName() + "/";
         List<Transaction> result = new ArrayList<>();
-        try (Stream<Path> stream = Files.walk(folder)) {
-            stream.filter(Files::isRegularFile)
-                    .filter(p -> p.getFileName().toString().endsWith(".csv"))
-                    .forEach(p -> {
-                        try { result.addAll(csv.read(p)); } catch (IOException | RuntimeException ignored) {}
-                    });
+        for (VaultStorage.Entry e : storage.walk()) {
+            if (e.directory() || !e.path().startsWith(prefix) || !e.path().endsWith(".csv")) continue;
+            try { result.addAll(csv.parse(storage.readString(e.path()))); } catch (IOException | RuntimeException ignored) {}
         }
         return result;
     }

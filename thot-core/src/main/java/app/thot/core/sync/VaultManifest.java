@@ -1,13 +1,13 @@
 package app.thot.core.sync;
 
+import app.thot.core.storage.NioVaultStorage;
+import app.thot.core.storage.VaultStorage;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.SimpleFileVisitor;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.text.Normalizer;
@@ -29,50 +29,58 @@ import java.util.TreeMap;
  */
 public final class VaultManifest {
 
+
     private static final Set<String> IGNORED_DIRS = Set.of(".thot", ".git", ".trash", ".obsidian", "node_modules");
     private static final Set<String> IGNORED_FILES = Set.of(".ds_store", "thumbs.db", "desktop.ini");
-    private static final String CACHE = ".thot/sync/hash-cache.tsv";
+    /** In the storage's private folder: ".thot" for a folder vault, as before. */
+    private static final String CACHE = "sync/hash-cache.tsv";
 
     private VaultManifest() {}
 
     /** Scans {@code root} and returns its files keyed by relative path. */
     public static Map<String, SyncFile> scan(Path root) throws IOException {
-        Path vault = root.toAbsolutePath().normalize();
-        Map<String, SyncFile> cache = readCache(vault);
+        return scan(new NioVaultStorage(root.toAbsolutePath().normalize()));
+    }
+
+    /** Scans the vault and returns its files keyed by relative path. */
+    public static Map<String, SyncFile> scan(VaultStorage storage) throws IOException {
+        Path cacheFile = storage.privateDir().resolve(CACHE);
+        Map<String, SyncFile> cache = readCache(cacheFile);
         Map<String, SyncFile> files = new TreeMap<>();
-        Files.walkFileTree(vault, new SimpleFileVisitor<>() {
-            @Override
-            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
-                if (dir.equals(vault)) return FileVisitResult.CONTINUE;
-                String name = dir.getFileName().toString();
-                if (IGNORED_DIRS.contains(name) || isFinanceBackups(vault.relativize(dir))) {
-                    return FileVisitResult.SKIP_SUBTREE;
-                }
-                return FileVisitResult.CONTINUE;
-            }
-
-            @Override
-            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                if (!attrs.isRegularFile() || isIgnoredFile(file.getFileName().toString())) {
-                    return FileVisitResult.CONTINUE;
-                }
-                String path = relative(vault, file);
-                long size = attrs.size();
-                long modified = attrs.lastModifiedTime().toMillis();
-                SyncFile cached = cache.get(path);
-                String hash = cached != null && cached.size() == size && cached.modified() == modified
-                        ? cached.hash() : hash(file);
-                files.put(path, new SyncFile(path, hash, size, modified));
-                return FileVisitResult.CONTINUE;
-            }
-
-            @Override
-            public FileVisitResult visitFileFailed(Path file, IOException exc) {
-                return FileVisitResult.CONTINUE;
-            }
-        });
-        writeCache(vault, files);
+        for (VaultStorage.Entry e : storage.walk()) {
+            if (e.directory() || isIgnoredPath(e.path())) continue;
+            String path = e.path();
+            SyncFile cached = cache.get(path);
+            String hash = cached != null && cached.size() == e.size() && cached.modified() == e.modified()
+                    ? cached.hash() : hash(storage, path);
+            files.put(path, new SyncFile(path, hash, e.size(), e.modified()));
+        }
+        writeCache(cacheFile, files);
         return files;
+    }
+
+    /** Folders that never travel (Thot's own, other tools', finance backups) and clutter files. */
+    private static boolean isIgnoredPath(String path) {
+        String[] parts = path.split("/");
+        for (int i = 0; i < parts.length - 1; i++) {
+            if (IGNORED_DIRS.contains(parts[i])) return true;
+        }
+        if (parts.length >= 3 && parts[1].equals(".backups")) return true;
+        return isIgnoredFile(parts[parts.length - 1]);
+    }
+
+    public static String hash(VaultStorage storage, String path) throws IOException {
+        try (InputStream in = storage.openRead(path)) {
+            return hash(in);
+        }
+    }
+
+    private static String hash(InputStream in) throws IOException {
+        MessageDigest digest = sha256();
+        byte[] buffer = new byte[64 * 1024];
+        int read;
+        while ((read = in.read(buffer)) > 0) digest.update(buffer, 0, read);
+        return HexFormat.of().formatHex(digest.digest());
     }
 
     /** The vault-relative path of {@code file}, with "/" separators and NFC normalisation. */
@@ -83,13 +91,9 @@ public final class VaultManifest {
     }
 
     public static String hash(Path file) throws IOException {
-        MessageDigest digest = sha256();
         try (InputStream in = Files.newInputStream(file)) {
-            byte[] buffer = new byte[64 * 1024];
-            int read;
-            while ((read = in.read(buffer)) > 0) digest.update(buffer, 0, read);
+            return hash(in);
         }
-        return HexFormat.of().formatHex(digest.digest());
     }
 
     public static MessageDigest sha256() {
@@ -103,17 +107,11 @@ public final class VaultManifest {
     static boolean isIgnoredFile(String name) {
         String lower = name.toLowerCase(Locale.ROOT);
         // AtomicFileWriter and the sync stage files as "<name>.tmp.<nanos>".
-        return IGNORED_FILES.contains(lower) || lower.matches(".*\\.tmp\\.\\d+") || lower.startsWith("._");
+        return IGNORED_FILES.contains(lower) || lower.matches(".*\\.tmp\\.\\d+(\\.ok)?") || lower.startsWith("._");
     }
 
-    private static boolean isFinanceBackups(Path relativeDir) {
-        // Finance backups are local ZIP archives (Finanze/.backups).
-        return relativeDir.getNameCount() == 2 && relativeDir.getFileName().toString().equals(".backups");
-    }
-
-    private static Map<String, SyncFile> readCache(Path vault) {
+    private static Map<String, SyncFile> readCache(Path file) {
         Map<String, SyncFile> cache = new HashMap<>();
-        Path file = vault.resolve(CACHE);
         if (!Files.isRegularFile(file)) return cache;
         try {
             for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
@@ -127,14 +125,14 @@ public final class VaultManifest {
         return cache;
     }
 
-    private static void writeCache(Path vault, Map<String, SyncFile> files) {
+    private static void writeCache(Path cacheFile, Map<String, SyncFile> files) {
         StringBuilder out = new StringBuilder();
         for (SyncFile file : files.values()) {
             out.append(file.hash()).append('\t').append(file.size()).append('\t')
                     .append(file.modified()).append('\t').append(file.path()).append('\n');
         }
         try {
-            app.thot.core.storage.AtomicFileWriter.writeAtomically(vault.resolve(CACHE), out.toString());
+            app.thot.core.storage.AtomicFileWriter.writeAtomically(cacheFile, out.toString());
         } catch (IOException ignored) {
             // Next scan simply hashes again.
         }

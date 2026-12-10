@@ -42,6 +42,22 @@ public final class AndroidFiles {
         }
     }
 
+    /** Opens a vault file of a shared folder (a content:// document URI) with another app. */
+    public static boolean openDocument(String contentUri) {
+        if (!Platform.isMobile() || contentUri == null || !contentUri.startsWith("content://")) return false;
+        try {
+            File dir = filesDir();
+            dir.mkdirs();
+            Path temporary = new File(dir, OPEN_FILE + ".tmp").toPath();
+            Files.writeString(temporary, contentUri, StandardCharsets.UTF_8);
+            move(temporary, new File(dir, OPEN_FILE).toPath());
+            return true;
+        } catch (Exception error) {
+            System.err.println("[thot-files] open document failed: " + error);
+            return false;
+        }
+    }
+
     /**
      * Opens Android's share sheet with a subject and either text or files, in
      * the format of {@link SharedContent} (ThotFileBridge reads it).

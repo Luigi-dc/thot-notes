@@ -949,7 +949,7 @@ public final class FinanceScreen implements Screen {
 
     private void openLinkedNote(Transaction t) {
         java.nio.file.Path relative = java.nio.file.Path.of(t.noteLink());
-        if (context.vault() == null || !java.nio.file.Files.isRegularFile(context.vault().resolve(relative))) {
+        if (context.vault() == null || !context.vault().exists(relative)) {
             // Deleted outside Thot or before links followed renames: offer a new note.
             shell.overlays().confirm(context.i18n().t("finance.openNote"), context.i18n().t("finance.noteMissing"),
                     context.i18n().t("finance.linkNote"), false, () -> linkNote(t));

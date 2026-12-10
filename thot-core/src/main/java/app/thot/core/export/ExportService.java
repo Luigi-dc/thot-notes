@@ -120,7 +120,7 @@ public final class ExportService {
     /** Decodes an image file to at most {@code maxWidth} pixels wide, or returns null. */
     @FunctionalInterface
     public interface ImageDecoder {
-        DecodedImage decode(Path file, int maxWidth);
+        DecodedImage decode(byte[] data, int maxWidth);
     }
 
     public static void exportPdf(NoteMeta note, Path target) throws IOException {
@@ -215,9 +215,9 @@ public final class ExportService {
             }
             String label = alias == null || alias.isBlank() ? target + (anchor.isBlank() ? "" : anchor) : alias;
             String extension = extensionOf(target);
-            Path resolved = resolveAttachment(note, vault, target);
+            String resolved = resolveAttachment(note, vault, target);
             if (embed && isImage(extension) && resolved != null) {
-                String data = dataUri(resolved, extension);
+                String data = dataUri(vault, resolved, extension);
                 if (!data.isBlank()) {
                     String token = "THOTIMAGE" + imageCounter++;
                     images.put(token, data);
@@ -269,20 +269,25 @@ public final class ExportService {
         };
     }
 
-    private static Path resolveAttachment(NoteMeta note, VaultService vault, String target) {
+    /** The attachment's path relative to the vault, or null when there is none. */
+    private static String resolveAttachment(NoteMeta note, VaultService vault, String target) {
         if (target == null || target.isBlank()) return null;
         List<Path> candidates = new ArrayList<>();
         Path parent = note.path().getParent();
-        if (parent != null) candidates.add(vault.resolve(parent).resolve(target));
-        candidates.add(vault.resolve(Path.of(target)));
-        candidates.add(vault.resolve(Path.of(vault.config().attachmentsFolder())).resolve(target));
+        if (parent != null) candidates.add(parent.resolve(target));
+        candidates.add(Path.of(target));
+        candidates.add(Path.of(vault.config().attachmentsFolder()).resolve(target));
         for (Path candidate : candidates) {
-            if (Files.isRegularFile(candidate)) return candidate;
+            try {
+                if (vault.exists(vault.relative(vault.resolve(candidate)))) return candidate.normalize().toString();
+            } catch (IllegalArgumentException outside) {
+                // A link that climbs out of the vault embeds nothing.
+            }
         }
         return null;
     }
 
-    private static String dataUri(Path file, String extension) {
+    private static String dataUri(VaultService vault, String file, String extension) {
         try {
             String mime = switch (extension) {
                 case "jpg", "jpeg" -> "image/jpeg";
@@ -292,7 +297,7 @@ public final class ExportService {
                 case "bmp" -> "image/bmp";
                 default -> "image/png";
             };
-            return "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(Files.readAllBytes(file));
+            return "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(vault.storage().readAllBytes(file));
         } catch (IOException ex) {
             return "";
         }
@@ -462,7 +467,7 @@ public final class ExportService {
          */
         boolean image(String target, String alias) throws IOException {
             if (vault == null || note == null) return false;
-            Path file = resolveAttachment(note, vault, target);
+            String file = resolveAttachment(note, vault, target);
             if (file == null) return false;
             PDImageXObject xobject;
             try {
@@ -491,15 +496,15 @@ public final class ExportService {
             return true;
         }
 
-        private PDImageXObject imageObject(Path file) throws IOException {
-            String extension = extensionOf(file.getFileName().toString());
+        private PDImageXObject imageObject(String file) throws IOException {
+            String extension = extensionOf(file);
+            byte[] bytes = vault.storage().readAllBytes(file);
             if (extension.equals("jpg") || extension.equals("jpeg")) {
-                byte[] bytes = Files.readAllBytes(file);
                 PDImageXObject jpeg = JpegImages.xobject(document, bytes);
                 if (jpeg != null) return jpeg;
             }
             if (decoder == null) return null;
-            DecodedImage decoded = decoder.decode(file, 1600);
+            DecodedImage decoded = decoder.decode(bytes, 1600);
             if (decoded == null || decoded.width() <= 0 || decoded.height() <= 0) return null;
             return JpegImages.rgb(document, decoded);
         }

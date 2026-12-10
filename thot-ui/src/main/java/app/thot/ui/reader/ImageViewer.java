@@ -111,8 +111,8 @@ public final class ImageViewer extends BorderPane {
         HBox.setHgrow(captionLabel, Priority.ALWAYS);
         setBottom(footer);
 
-        Image image = new Image(file.toUri().toString(), 0, 0, true, true, true);
-        if (image.isError()) {
+        Image image = app.thot.ui.util.FxImageDecoder.load(context.vault(), file, 0, 0, true);
+        if (image == null || image.isError()) {
             Label error = new Label(context.i18n().f("editor.imageMissing", file.getFileName().toString()));
             error.getStyleClass().add("reader-missing");
             canvas.getChildren().setAll(error);

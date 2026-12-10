@@ -23,21 +23,23 @@ public final class NoteTemplates {
         this.vault = vault;
     }
 
-    public Path dailyNote(LocalDate date) throws IOException {
-        VaultConfig config = vault.config();
-        Path folder = vault.resolve(Path.of(config.dailyNotesFolder()));
-        Files.createDirectories(folder);
-        return folder.resolve(date.format(DateTimeFormatter.ISO_LOCAL_DATE) + ".md");
+    /** The daily note's path relative to the vault (it may not exist yet). */
+    public Path dailyNote(LocalDate date) {
+        return Path.of(vault.config().dailyNotesFolder()).resolve(date.format(DateTimeFormatter.ISO_LOCAL_DATE) + ".md");
+    }
+
+    private String readIfPresent(Path relative) throws IOException {
+        return vault.exists(relative) ? vault.read(relative) : null;
     }
 
     public Path openOrCreateDaily(LocalDate date, String language) throws IOException {
-        Path absolute = dailyNote(date);
-        if (Files.isRegularFile(absolute)) return vault.relative(absolute);
+        Path daily = dailyNote(date);
+        if (vault.exists(daily)) return daily;
         VaultConfig config = vault.config();
-        Path template = vault.resolve(Path.of(config.templatesFolder())).resolve("Giornaliera.md");
+        String template = readIfPresent(Path.of(config.templatesFolder()).resolve("Giornaliera.md"));
         String content;
-        if (Files.isRegularFile(template)) {
-            content = TemplateEngine.render(Files.readString(template), date.format(DateTimeFormatter.ISO_LOCAL_DATE), date.atTime(9, 0));
+        if (template != null) {
+            content = TemplateEngine.render(template, date.format(DateTimeFormatter.ISO_LOCAL_DATE), date.atTime(9, 0));
         } else if ("en".equals(language)) {
             content = """
                     ---
@@ -74,33 +76,28 @@ public final class NoteTemplates {
 
     public String newNoteContent(String title, String language) {
         VaultConfig config = vault.config();
-        Path templateDir = vault.resolve(Path.of(config.templatesFolder()));
         for (String candidate : List.of("Nota.md", "Note.md")) {
-            Path template = templateDir.resolve(candidate);
-            if (Files.isRegularFile(template)) {
-                try {
-                    return TemplateEngine.render(Files.readString(template), title, LocalDateTime.now());
-                } catch (IOException ignored) {}
-            }
+            try {
+                String template = readIfPresent(Path.of(config.templatesFolder()).resolve(candidate));
+                if (template != null) return TemplateEngine.render(template, title, LocalDateTime.now());
+            } catch (IOException ignored) {}
         }
         return "# " + title + "\n\n";
     }
 
     public List<Path> templates() {
-        Path dir = vault.resolve(Path.of(vault.config().templatesFolder()));
-        if (!Files.isDirectory(dir)) return List.of();
-        try (Stream<Path> stream = Files.list(dir)) {
-            List<Path> result = new ArrayList<>();
-            stream.filter(p -> p.getFileName().toString().toLowerCase().endsWith(".md"))
+        try {
+            return vault.listFolder(Path.of(vault.config().templatesFolder())).stream()
+                    .filter(e -> !e.folder() && e.name().toLowerCase().endsWith(".md"))
+                    .map(e -> e.path())
                     .sorted()
-                    .forEach(p -> result.add(vault.relative(p)));
-            return result;
-        } catch (IOException ex) {
+                    .toList();
+        } catch (IOException | IllegalArgumentException ex) {
             return List.of();
         }
     }
 
     public String readTemplate(Path relative) throws IOException {
-        return Files.readString(vault.resolve(relative), StandardCharsets.UTF_8);
+        return vault.read(relative);
     }
 }

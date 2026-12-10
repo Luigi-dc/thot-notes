@@ -22,6 +22,14 @@
   </description>
   <launchable type="desktop-id">app.thot.notes.desktop</launchable>
   <releases>
+    <release version="2.3.0" date="2026-12-10">
+      <description>
+        <p>
+          On Android, vaults can live in any folder of the phone's storage,
+          chosen with the system folder picker: no all-files access needed.
+        </p>
+      </description>
+    </release>
     <release version="2.2.1" date="2026-12-08">
       <description>
         <p>

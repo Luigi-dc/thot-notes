@@ -94,9 +94,26 @@ public final class ThotFileBridge {
         request.delete();
         if (file == null || file.trim().isEmpty()) return true;
         activity.runOnUiThread(new Runnable() {
-            @Override public void run() { open(activity, new File(file.trim())); }
+            @Override public void run() {
+                if (file.trim().startsWith("content://")) openDocument(activity, Uri.parse(file.trim()));
+                else open(activity, new File(file.trim()));
+            }
         });
         return true;
+    }
+
+    /** A file of a vault folder chosen with the picker: Thot holds its permission and lends it. */
+    private static void openDocument(Activity activity, Uri uri) {
+        String name = uri.getLastPathSegment() == null ? "" : uri.getLastPathSegment();
+        try {
+            Intent view = new Intent(Intent.ACTION_VIEW);
+            view.setDataAndType(uri, mime(name));
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(Intent.createChooser(view, name.substring(name.lastIndexOf('/') + 1))
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+        } catch (ActivityNotFoundException | IllegalArgumentException error) {
+            Toast.makeText(activity, name, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static void open(Activity activity, File file) {

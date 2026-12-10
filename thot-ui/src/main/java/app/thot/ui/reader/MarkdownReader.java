@@ -985,9 +985,9 @@ public final class MarkdownReader extends StackPane {
             try {
                 int requestedWidth = spec.width() > 0 ? spec.width() : 680;
                 int requestedHeight = spec.height();
-                Image image = new Image(file.toUri().toString(), requestedWidth, requestedHeight,
-                        true, true, false);
-                if (image.isError()) return new Label(context.i18n().f("editor.imageMissing", file.getFileName()));
+                Image image = app.thot.ui.util.FxImageDecoder.load(context.vault(), file,
+                        requestedWidth, requestedHeight, false);
+                if (image == null || image.isError()) return new Label(context.i18n().f("editor.imageMissing", file.getFileName()));
                 ImageView view = new ImageView(image);
                 view.setPreserveRatio(true);
                 view.setSmooth(true);
@@ -1091,7 +1091,7 @@ public final class MarkdownReader extends StackPane {
             if (target.startsWith("file:")) {
                 try {
                     Path external = Path.of(URI.create(target));
-                    return withinVault(external) && Files.isRegularFile(external) ? external : null;
+                    return isVaultFile(external) ? external : null;
                 } catch (RuntimeException ignored) {
                     return null;
                 }
@@ -1107,9 +1107,14 @@ public final class MarkdownReader extends StackPane {
                 candidates.add(context.vault().resolve(Path.of(context.vault().config().attachmentsFolder())).resolve(fileName));
             }
             for (Path candidate : candidates) {
-                if (candidate != null && withinVault(candidate) && Files.isRegularFile(candidate)) return candidate;
+                if (isVaultFile(candidate)) return candidate;
             }
             return null;
+        }
+
+        /** A file of the open vault, read through its storage (SAF has no real path). */
+        private boolean isVaultFile(Path candidate) {
+            return withinVault(candidate) && context.vault().exists(context.vault().relative(candidate));
         }
 
         /** Assets are only read from inside the open vault; no traversal above its root. */

@@ -57,11 +57,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Adaptive application frame. It owns navigation, the single active screen and the
@@ -70,7 +72,7 @@ import java.util.Optional;
  */
 public final class AppShell extends StackPane {
 
-    public enum Route { NOTES, SEARCH, GRAPH, SETTINGS, FINANCE, EDITOR, WELCOME, NEW, NEW_VAULT, TREE }
+    public enum Route { NOTES, SEARCH, GRAPH, SETTINGS, FINANCE, EDITOR, WELCOME, NEW, NEW_VAULT, TREE, TASKS }
 
 
     private final AppContext context;
@@ -78,6 +80,11 @@ public final class AppShell extends StackPane {
     private final OverlayHost overlays;
     private final BorderPane frame = new BorderPane();
     private final StackPane screenHost = new StackPane();
+    private final app.thot.ui.nav.PageTransition pageTransition = new app.thot.ui.nav.PageTransition(screenHost);
+    /** Where the next function switch starts from, and whether it runs backwards; cleared by activate. */
+    private static final String INK_DEBUG_MARK = " · page ";
+    private Node inkOrigin;
+    private boolean inkBack;
     private final StackPane lockHost = new StackPane();
     private final VBox rail = new VBox(6);
     /** Column 1 of the desktop, in place of the rail when the list and the note sit side by side. */
@@ -166,6 +173,9 @@ public final class AppShell extends StackPane {
             app.thot.ui.platform.AndroidImeInsets.keyboardHeight().addListener(keyboardListener);
             app.thot.ui.platform.AndroidPowerSave.powerSave().addListener(glassStateListener);
             app.thot.ui.platform.AndroidVisibility.hidden().addListener(glassStateListener);
+            // MobileLauncher names the phone's files dir; tests build mobile shells without it.
+            String filesDir = System.getProperty("thot.files.dir");
+            if (filesDir != null) keepReminderFile(Path.of(filesDir, "thot_reminders.txt"));
         }
 
         widthProperty().addListener((observable, oldWidth, newWidth) -> {
@@ -259,6 +269,18 @@ public final class AppShell extends StackPane {
         glassBackdrop = new app.thot.ui.nav.GlassBackdrop(pill, screenHost,
                 () -> getStyleClass().contains("theme-light") ? "light" : "dark");
         glassBackdrop.setTimingListener(this::glassTimed);
+        pageTransition.setOnRunningChanged(running -> {
+            refreshPill();
+            if (!running && glassDebug != null) {
+                String text = glassDebug.getText();
+                int at = text.indexOf(INK_DEBUG_MARK);
+                if (at >= 0) text = text.substring(0, at);
+                glassDebug.setText(text + String.format(java.util.Locale.ROOT,
+                        INK_DEBUG_MARK + "med %.1f · later %.1f · first %.1f",
+                        pageTransition.medianFrameNanos() / 1e6, pageTransition.worstLaterFrameNanos() / 1e6,
+                        pageTransition.firstFrameNanos() / 1e6));
+            }
+        });
         if (Boolean.getBoolean("thot.glass.debug")) {
             glassDebug = new javafx.scene.control.Label();
             glassDebug.setId("glass-debug");
@@ -288,9 +310,11 @@ public final class AppShell extends StackPane {
             refreshPill();
         }
         if (glassDebug != null) {
-            glassDebug.setText(String.format(java.util.Locale.ROOT, "glass %.2f ms · snap %.2f · blur %.2f%s",
-                    glassBudget.medianNanos() / 1e6, glassBackdrop.lastSnapshotNanos() / 1e6,
-                    glassBackdrop.lastBlurNanos() / 1e6, glassBudget.exceeded() ? " (over budget)" : ""));
+            String text = glassDebug.getText();
+            int at = text.indexOf(INK_DEBUG_MARK);
+            String inkPart = at >= 0 ? text.substring(at) : "";
+            glassDebug.setText(String.format(java.util.Locale.ROOT, "glass %.1f%s",
+                    glassBudget.medianNanos() / 1e6, glassBudget.exceeded() ? " (over)" : "") + inkPart);
         }
     }
 
@@ -376,6 +400,7 @@ public final class AppShell extends StackPane {
                 || !settings.glassEffect()
                 || (glassDebug == null && (settings.glassSlowDevice() || heavyRoutes.contains(currentRoute)))
                 || app.thot.ui.platform.AndroidPowerSave.powerSave().get()
+                || pageTransition.isRunning()
                 || app.thot.ui.platform.AndroidVisibility.hidden().get()
                 || context.isLocked());
         if (shown && !wasShown && glassBackdrop != null) glassBackdrop.invalidate();
@@ -418,7 +443,10 @@ public final class AppShell extends StackPane {
         button.setPrefHeight(50);
         button.setAccessibleText(context.i18n().t(labelKey));
         button.setTooltip(new Tooltip(context.i18n().t(labelKey)));
-        button.setOnAction(event -> navigate(route));
+        button.setOnAction(event -> {
+            if (route != Route.NEW) inkFrom((Node) event.getSource(), false);
+            navigate(route);
+        });
         button.setUserData(route);
         navButtons.computeIfAbsent(route, key -> new ArrayList<>()).add(button);
         return button;
@@ -484,7 +512,10 @@ public final class AppShell extends StackPane {
         button.setMaxWidth(Double.MAX_VALUE);
         button.setAlignment(Pos.CENTER_LEFT);
         button.setGraphicTextGap(12);
-        button.setOnAction(event -> navigate(route));
+        button.setOnAction(event -> {
+            if (route != Route.NEW) inkFrom((Node) event.getSource(), false);
+            navigate(route);
+        });
         button.setUserData(route);
         navButtons.computeIfAbsent(route, key -> new ArrayList<>()).add(button);
         if (keys == null) return button;
@@ -549,6 +580,28 @@ public final class AppShell extends StackPane {
         }
         Screen screen = screens.computeIfAbsent(Route.GRAPH, route -> new GraphScreen(context, this));
         activate(Route.GRAPH, screen);
+    }
+
+    public void showTasks() {
+        if (context.isLocked()) return;
+        if (!context.hasVault()) {
+            showWelcome();
+            return;
+        }
+        Screen screen = screens.computeIfAbsent(Route.TASKS, route -> new app.thot.ui.screens.TaskScreen(context, this));
+        activate(Route.TASKS, screen);
+    }
+
+    /**
+     * Checks a task of the note open in the editor through its session, so unsaved text is kept.
+     * True when that note is open: the task is then flipped, or left alone if its line moved.
+     */
+    public boolean toggleTaskInOpenNote(app.thot.core.task.TaskIndex.Row row) {
+        if (editor == null || editor.session() == null || !row.note().equals(editor.session().path())) return false;
+        if (app.thot.core.task.TaskIndex.toggle(editor.session().text(), row) != null) {
+            editor.session().toggleTaskAtLine(row.line());
+        }
+        return true;
     }
 
     public void showSettings() {
@@ -630,19 +683,74 @@ public final class AppShell extends StackPane {
         }
     }
 
+    /** The next function switch plays its page transition; {@code origin} and {@code back} are kept for callers, the cascade is the same. */
+    public void inkFrom(Node origin, boolean back) {
+        inkOrigin = origin;
+        inkBack = back;
+    }
+
+    /** For tests. */
+    public app.thot.ui.nav.PageTransition pageTransition() {
+        return pageTransition;
+    }
+
+    private static final Set<Route> INK_ROUTES =
+            EnumSet.of(Route.NOTES, Route.SEARCH, Route.FINANCE, Route.SETTINGS, Route.GRAPH, Route.TASKS);
+
+    private Button pillButtonFor(Route route) {
+        if (pill == null) return null;
+        for (Button button : navButtons.getOrDefault(route, List.of())) {
+            if (!button.isVisible() || !button.isManaged()) continue;
+            for (Node n = button.getParent(); n != null; n = n.getParent()) if (n == pill) return button;
+        }
+        return null;
+    }
+
     private void activate(Route route, Screen screen) {
-        if (context.isLocked()) return;
+        if (context.isLocked()) {
+            inkOrigin = null;
+            inkBack = false;
+            return;
+        }
         if (currentScreen == screen && currentRoute == route) {
+            inkOrigin = null;
+            inkBack = false;
             screen.onShown();
             applyChrome();
             updateWindowTitle();
             return;
         }
         if (overlays.isOpen()) overlays.closeAll();
+        Route previous = currentRoute;
+        // Side by side, an open note is still the list's place for the transition.
+        if (previous == Route.EDITOR && threeColumns()) previous = listRoute;
         if (route == Route.NOTES || route == Route.SEARCH) listRoute = route;
         currentRoute = route;
         currentScreen = screen;
+        pageTransition.finish();
+        boolean plays = previous != route && INK_ROUTES.contains(previous) && INK_ROUTES.contains(route)
+                && screenHost.getScene() != null && screenHost.getScene().getWindow() != null
+                && screenHost.getScene().getWindow().isShowing()
+                && screenHost.getWidth() > 0 && screenHost.getHeight() > 0
+                && !screenHost.getChildren().isEmpty();
+        long tapped = System.nanoTime();
         place(screen);
+        if (plays && screenHost.getChildren().size() == 1) {
+            boolean reduced = context.settings().reducedMotion();
+            boolean saving = app.thot.ui.platform.AndroidPowerSave.powerSave().get();
+            var mode = reduced || saving
+                    ? app.thot.ui.nav.PageTransition.Mode.FADE : app.thot.ui.nav.PageTransition.Mode.CASCADE;
+            pageTransition.measureFrom(tapped);
+            pageTransition.play(screenHost.getChildren().get(0), mode);
+            Button from = pillButtonFor(previous);
+            Button to = pillButtonFor(route);
+            if (!reduced && pill != null && pill.isVisible() && from != null && to != null) {
+                pill.slideHighlight(from, to, saving
+                        ? app.thot.ui.nav.PageTransition.FADE : app.thot.ui.nav.PageTransition.SLIDE);
+            }
+        }
+        inkOrigin = null;
+        inkBack = false;
         updateNavState();
         applyChrome();
         updateWindowTitle();
@@ -671,6 +779,8 @@ public final class AppShell extends StackPane {
      * for, gets onShown even when it was already there, as it always has.
      */
     private void place(Screen activated) {
+        // The host is about to be rebuilt: a drop in progress ends first, with its picture and veil.
+        pageTransition.finish();
         if (plusMenu != null) plusMenu.close();
         if (glassBackdrop != null) glassBackdrop.invalidate();
         boolean split = split();
@@ -860,6 +970,7 @@ public final class AppShell extends StackPane {
         else if (editorOrigin == Route.GRAPH) showGraph();
         else if (editorOrigin == Route.FINANCE) showFinance();
         else if (editorOrigin == Route.SETTINGS) showSettings();
+        else if (editorOrigin == Route.TASKS) showTasks();
         else showNotes();
     }
 
@@ -1643,6 +1754,7 @@ public final class AppShell extends StackPane {
      */
     public void lockApp() {
         if (context.isLocked() || !context.hasPin()) return;
+        pageTransition.finish();
         if (autoLockTimer != null) autoLockTimer.stop();
         context.lock();
         applyChrome();
@@ -1825,6 +1937,25 @@ public final class AppShell extends StackPane {
                 event.consume();
             }
         });
+    }
+
+    /**
+     * The phone's alarms come from files/thot_reminders.txt: 2 s after the notes
+     * last changed, rewrite it (only if it differs) from every note's reminders.
+     */
+    private void keepReminderFile(Path file) {
+        PauseTransition settle = new PauseTransition(Duration.seconds(2));
+        settle.setOnFinished(event -> {
+            if (disposed) return;
+            List<NoteMeta> notes = List.copyOf(context.notes());
+            context.io().submit(() -> {
+                List<app.thot.core.task.TaskIndex.Row> rows = new ArrayList<>();
+                for (NoteMeta note : notes) rows.addAll(app.thot.core.task.TaskIndex.rows(note.path(), note.title(), note.content()));
+                app.thot.core.task.ReminderFile.write(file,
+                        app.thot.core.task.ReminderFile.reminders(rows, java.time.ZoneId.systemDefault(), java.time.Instant.now()));
+            });
+        });
+        context.notes().addListener((javafx.collections.ListChangeListener<NoteMeta>) change -> settle.playFromStart());
     }
 
     public void shutdown() {

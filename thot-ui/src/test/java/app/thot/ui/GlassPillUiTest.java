@@ -286,6 +286,7 @@ class GlassPillUiTest extends ApplicationTest {
     void recentSearchesClearThePill() throws Exception {
         awaitNotes();
         interact(() -> shell.showSearch(""));
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> !shell.pageTransition().isRunning());
         WaitForAsyncUtils.waitForFxEvents();
         Node recent = lookup(".search-recent").query();
         javafx.scene.layout.Region box = (javafx.scene.layout.Region) recent;

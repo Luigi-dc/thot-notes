@@ -30,6 +30,8 @@ public final class MobileLauncher extends ThotApp {
         // what changed over it brought old frames back, the page jumping between the note before
         // and after each letter, and drawings overlapping. Every frame is drawn whole.
         System.setProperty("prism.dirtyopts", "false");
+        // Where the app keeps thot_reminders.txt for the phone's alarms (the files dir).
+        System.setProperty("thot.files.dir", Path.of(System.getProperty("user.home", "."), "files").toString());
         // The pill's blur shows its cost above the pill when this marker exists (created over adb:
         // run-as <package> touch files/thot_glass_debug), to measure it on a real phone.
         if (Files.exists(Path.of(System.getProperty("user.home", "."), "files", "thot_glass_debug"))) {

@@ -115,6 +115,21 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
     /** The lines whose marks showed, as last styled. */
     private int[] markRevealed;
     private final Map<Integer, TaskCheckBox> taskControls = new HashMap<>();
+    /** The date chips over the lines on screen, by what they stand for: reused while it stays. */
+    private Map<String, Button> dateChips = new HashMap<>();
+    /** The date run the caret is in, as {start, end}, or null: it reads as written, its chip aside. */
+    private int[] dateAtCaret;
+    /** The page scrolled since the chips were placed: they follow it after this frame's layout. */
+    private boolean chipsMoved;
+    /**
+     * Each frame, after layout, the chips are moved with the text that scrolled under them: the
+     * debounced pass that adds and removes them waits for the scrolling to stop.
+     */
+    private final Runnable chipFollower = () -> {
+        if (!chipsMoved) return;
+        chipsMoved = false;
+        for (Button chip : dateChips.values()) positionDateChip(chip);
+    };
     private Set<Integer> taskLines = Set.of();
     /** The note's list items, as last styled. */
     private List<MarkdownHighlighter.ListItem> listItems = List.of();
@@ -254,8 +269,16 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
         assistDelay.setOnFinished(event -> {
             if (!assistApplying && area.isFocused()) showAssist();
         });
-        scroll.estimatedScrollXProperty().addListener((observable, oldValue, newValue) -> scheduleTaskOverlay());
+        scroll.estimatedScrollXProperty().addListener((observable, oldValue, newValue) -> {
+            chipsMoved = !dateChips.isEmpty();
+            scheduleTaskOverlay();
+        });
+        sceneProperty().addListener((observable, oldScene, scene) -> {
+            if (oldScene != null) oldScene.removePostLayoutPulseListener(chipFollower);
+            if (scene != null && !disposed) scene.addPostLayoutPulseListener(chipFollower);
+        });
         scroll.estimatedScrollYProperty().addListener((observable, oldValue, newValue) -> {
+            chipsMoved = !dateChips.isEmpty();
             scheduleTaskOverlay();
             scheduleReconcile();
             hideSelectionBar();
@@ -1378,6 +1401,7 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
         int[] now = islandRevealLines();
         if (revealed != null && revealed[0] == now[0] && revealed[1] == now[1]
                 && java.util.Arrays.equals(markRevealed, markRevealLines())
+                && java.util.Arrays.equals(dateAtCaret, dateAtCaret())
                 && (!area.getText().equals(styledText) || openItems().equals(openItems))) return;
         applyStyles();
     }
@@ -1436,12 +1460,17 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
             spans = MarkdownHighlighter.compute(text, shown[0], shown[1], listItems, opened, area.held(text));
             perf("compute");
             spans = withCalloutTitles(text, spans);
+            int[] dateBefore = dateAtCaret;
+            dateAtCaret = dateAtCaret();
+            spans = withDateAtCaret(text, spans);
             findMarks();
             perf("marks");
             if (text.equals(styledText) && before != null) {
                 ranges = new ArrayList<>();
                 ranges.add(before);
                 ranges.add(reveal);
+                if (dateBefore != null) ranges.add(dateBefore);
+                if (dateAtCaret != null) ranges.add(dateAtCaret);
                 for (Island island : islandsBefore.values()) {
                     if (!islands.containsKey(island.firstLine())) ranges.add(new int[]{island.start(), island.end()});
                 }
@@ -1708,6 +1737,7 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
 
     private void refreshTaskOverlay() {
         if (disposed) return;
+        refreshDateChips();
         if (live) {
             // Dots and boxes are drawn beside their text, in its paragraph: nothing over it to place.
             if (paragraphStylesStale) {
@@ -1762,6 +1792,136 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
             }
             positionTaskOverlay(check, marker);
         }
+    }
+
+    /** The date run of a task line that the caret is in or touches, as {start, end}; null if none. */
+    private int[] dateAtCaret() {
+        // The caret's line alone: this runs at every move of the caret.
+        int paragraph = area.getCurrentParagraph();
+        if (paragraph < 0 || paragraph >= area.getParagraphs().size()) return null;
+        String line = area.getParagraph(paragraph).getText();
+        int lineStart = area.getAbsolutePosition(paragraph, 0);
+        int caret = area.getCaretPosition();
+        if (!(line.contains("📅") || line.contains("⏰")) || !TaskListMutator.isTaskLine(line)) return null;
+        for (app.thot.core.task.TaskDates.Span span : app.thot.core.task.TaskDates.spans(line)) {
+            if (lineStart + span.start() <= caret && caret <= lineStart + span.end()) {
+                return new int[]{lineStart + span.start(), lineStart + span.end()};
+            }
+        }
+        return null;
+    }
+
+    /** The styles with the date the caret is in written out: no longer transparent under a chip. */
+    private StyleSpans<Collection<String>> withDateAtCaret(String text, StyleSpans<Collection<String>> spans) {
+        int[] open = dateAtCaret;
+        if (open == null || open[1] > text.length() || spans.length() != text.length()) return spans;
+        org.fxmisc.richtext.model.StyleSpansBuilder<Collection<String>> builder = new org.fxmisc.richtext.model.StyleSpansBuilder<>();
+        if (open[0] > 0) builder.add(List.of(), open[0]);
+        builder.add(List.of("open"), open[1] - open[0]);
+        if (text.length() > open[1]) builder.add(List.of(), text.length() - open[1]);
+        return spans.overlay(builder.create(), (own, mark) -> {
+            if (mark.isEmpty() || !own.contains("md-task-date")) return own;
+            List<String> without = new ArrayList<>(own);
+            without.remove("md-task-date");
+            return without;
+        });
+    }
+
+    /**
+     * A chip over each date run the styles made transparent, on the lines on screen only (a long
+     * note has hundreds of tasks). A run the caret is in, an invalid date, code: no chip.
+     */
+    private void refreshDateChips() {
+        Map<String, Button> kept = new HashMap<>();
+        if (!asText && area.getLength() > 0 && taskOverlay.getScene() != null) {
+            int[] shown = visibleLines();
+            for (int line = shown[0]; line <= shown[1] && line < area.getParagraphs().size(); line++) {
+                String content = area.getParagraph(line).getText();
+                if (!(content.contains("📅") || content.contains("⏰")) || islandLines.contains(line)) continue;
+                int lineStart = area.getAbsolutePosition(line, 0);
+                Boolean done = null;
+                for (app.thot.core.task.TaskDates.Span span : app.thot.core.task.TaskDates.spans(content)) {
+                    int start = lineStart + span.start();
+                    if (!area.getStyleOfChar(start).contains("md-task-date")) continue;
+                    String run = content.substring(span.start(), span.end());
+                    app.thot.ui.task.DateChip.Dates dates = app.thot.ui.task.DateChip.parse(run);
+                    if (dates == null) continue;
+                    if (done == null) done = app.thot.ui.task.DateChip.done(content);
+                    String key = line + ":" + span.start() + ":" + run + ":" + done;
+                    Button chip = dateChips.remove(key);
+                    if (chip == null) {
+                        int at = line;
+                        chip = app.thot.ui.task.DateChip.create(context.i18n(), dates, done, () -> editDatesAt(at));
+                        chip.setManaged(false);
+                        taskOverlay.getChildren().add(chip);
+                    }
+                    chip.setUserData(line);
+                    chip.getProperties().put(DATE_AT, new int[]{start, Character.charCount(content.codePointAt(span.start()))});
+                    kept.put(key, chip);
+                    positionDateChip(chip);
+                }
+            }
+        }
+        taskOverlay.getChildren().removeAll(dateChips.values());
+        dateChips = kept;
+    }
+
+    /** Where a chip's date starts in the text, and its first glyph's length. */
+    private static final String DATE_AT = "thot.dateAt";
+
+    /** A chip over the first glyph of its date, centred on that glyph's line; hidden if it has no bounds. */
+    private void positionDateChip(Button chip) {
+        int[] at = (int[]) chip.getProperties().get(DATE_AT);
+        var bounds = at == null || at[0] + at[1] > area.getLength() ? java.util.Optional.<Bounds>empty()
+                : area.getCharacterBoundsOnScreen(at[0], at[0] + at[1]);
+        if (bounds.isEmpty()) {
+            chip.setVisible(false);
+            return;
+        }
+        Point2D corner = taskOverlay.screenToLocal(bounds.get().getMinX(), bounds.get().getMinY());
+        // A chip just added has no skin yet: sized now it would have no room for its words.
+        if (chip.getSkin() == null) chip.applyCss();
+        chip.autosize();
+        chip.relocate(Math.max(0, corner.getX()), corner.getY() + (bounds.get().getHeight() - chip.getHeight()) / 2);
+        chip.setVisible(true);
+    }
+
+    /** Opens the date picker for the task under the caret: the format bar's Date button. */
+    public void editDates() {
+        editDatesAt(area.getCurrentParagraph());
+    }
+
+    /** The picker for a task line; its answer rewrites the line's dates only, in one undoable change. */
+    private void editDatesAt(int line) {
+        if (disposed || line < 0 || line >= area.getParagraphs().size()) return;
+        String raw = area.getParagraph(line).getText();
+        if (!TaskListMutator.isTaskLine(raw)) return;
+        app.thot.ui.task.DateChip.Dates dates = app.thot.ui.task.DateChip.ofLine(raw);
+        app.thot.ui.task.DatePickerSheet.show(shell.overlays(), context.i18n(), dates.due(), dates.remind(), (due, remind) -> {
+            // The line changed while the picker was open (a sync): it is not written over.
+            if (disposed || line >= area.getParagraphs().size() || !area.getParagraph(line).getText().equals(raw)) return;
+            if (Objects.equals(due, dates.due()) && Objects.equals(remind, dates.remind())) return;
+            String updated = app.thot.core.task.TaskDates.withDates(raw, due, remind);
+            int lineStart = area.getAbsolutePosition(line, 0);
+            int lineEnd = lineStart + raw.length();
+            int anchor = area.getAnchor();
+            int caret = area.getCaretPosition();
+            area.getUndoManager().preventMerge();
+            rawReplace(lineStart, lineEnd, updated);
+            area.getUndoManager().preventMerge();
+            // Replacing text puts the caret after it: it stays where it was instead.
+            int delta = updated.length() - raw.length();
+            area.selectRange(keep(anchor, lineStart, lineEnd, delta), keep(caret, lineStart, lineEnd, delta));
+            applyStyles();
+            if (remind != null) app.thot.ui.platform.AndroidNotify.ask();
+        });
+    }
+
+    /** Where an offset goes when the line at {@code start..end} grows by {@code delta}. */
+    private static int keep(int offset, int start, int end, int delta) {
+        if (offset <= start) return offset;
+        if (offset >= end) return offset + delta;
+        return Math.min(offset, end + delta);
     }
 
     private void scheduleTaskOverlay() {
@@ -2518,7 +2678,7 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
      */
     private boolean snapOverMarks(int oldPos, int newPos) {
         if (snapping || applying || area.getSelection().getLength() > 0) return false;
-        int target = snapTarget(oldPos, newPos);
+        int target = beforeTrailingDates(oldPos, snapTarget(oldPos, newPos));
         if (target == newPos) return false;
         snapping = true;
         try {
@@ -2528,6 +2688,44 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
         }
         revealWhereTheCaretIs();
         return true;
+    }
+
+    /**
+     * A caret that reaches a task line's end from outside the date run the line ends with (a tap or
+     * a click beside the line, an arrow key) goes before the run and its space: what is typed then
+     * continues the task's words, the chip stays, and Backspace takes no hidden character.
+     */
+    private int beforeTrailingDates(int oldPos, int newPos) {
+        if (!marksHidden()) return newPos;
+        String text = area.getText();
+        if (newPos > text.length() || (newPos < text.length() && text.charAt(newPos) != '\n')) return newPos;
+        int lineStart = text.lastIndexOf('\n', newPos - 1) + 1;
+        String line = text.substring(lineStart, newPos);
+        if (!(line.contains("📅") || line.contains("⏰")) || !TaskListMutator.isTaskLine(line)) return newPos;
+        List<app.thot.core.task.TaskDates.Span> spans = app.thot.core.task.TaskDates.spans(line);
+        if (spans.isEmpty() || spans.get(spans.size() - 1).end() != line.length()) return newPos;
+        int run = spans.get(spans.size() - 1).start();
+        if (oldPos >= lineStart + run && oldPos <= newPos) return newPos; // moving within the date: it is being edited
+        int before = run;
+        while (before > 0 && (line.charAt(before - 1) == ' ' || line.charAt(before - 1) == '\t')) before--;
+        // Words before the date to write after; a bare "- [ ] 📅 …" has none.
+        int box = line.indexOf(']'); // the task's box is the line's first "]"
+        if (box < 0 || box + 1 >= before || line.substring(box + 1, before).isBlank()) return newPos;
+        return lineStart + before;
+    }
+
+    /** The end of the line when only the space and the date run of a task line follow {@code pos}; else {@code pos}. */
+    private static int pastTrailingDates(String text, int pos) {
+        int lineEnd = text.indexOf('\n', pos);
+        if (lineEnd < 0) lineEnd = text.length();
+        int lineStart = text.lastIndexOf('\n', pos - 1) + 1;
+        String line = text.substring(lineStart, lineEnd);
+        if (!(line.contains("📅") || line.contains("⏰")) || !TaskListMutator.isTaskLine(line)) return pos;
+        List<app.thot.core.task.TaskDates.Span> spans = app.thot.core.task.TaskDates.spans(line);
+        if (spans.isEmpty() || spans.get(spans.size() - 1).end() != line.length()) return pos;
+        int run = spans.get(spans.size() - 1).start();
+        if (pos - lineStart > run) return pos; // in or after the date: Enter is left as it is
+        return line.substring(pos - lineStart, run).isBlank() ? lineEnd : pos;
     }
 
     /** Where a caret going from one place to another rests, hidden symbols being no place to. */
@@ -2855,6 +3053,12 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
                     event.consume();
                     return;
                 }
+            }
+            if (marksHidden() && selection.getLength() == 0) {
+                // Just before a task's trailing dates (where a tap at its end rests): the new item
+                // comes after the line, and the dates stay on it.
+                int past = pastTrailingDates(area.getText(), selection.getStart());
+                if (past != selection.getStart()) selection = new IndexRange(past, past);
             }
             ListContinuation.Edit edit = marksHidden()
                     ? enterAmongMarks(area.getText(), selection.getStart(), selection.getEnd())
@@ -4611,6 +4815,7 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
 
     public void dispose() {
         disposed = true;
+        if (getScene() != null) getScene().removePostLayoutPulseListener(chipFollower);
         styleDelay.stop();
         assistDelay.stop();
         closeAssist();

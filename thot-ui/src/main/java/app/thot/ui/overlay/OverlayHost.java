@@ -619,11 +619,19 @@ public final class OverlayHost extends StackPane {
     public boolean closeContent(Node content) {
         if (content == null) return false;
         for (Layer layer : layers) {
-            if (layer.content() == content) {
+            if (holds(layer.content(), content)) {
                 layers.remove(layer);
                 removeLayer(layer, false);
                 return true;
             }
+        }
+        return false;
+    }
+
+    /** A content sheet's layer holds the sheet built around the content it was given. */
+    private static boolean holds(Node layerContent, Node content) {
+        for (Node node = content; node != null; node = node.getParent()) {
+            if (node == layerContent) return true;
         }
         return false;
     }

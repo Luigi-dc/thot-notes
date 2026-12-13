@@ -148,6 +148,18 @@ public final class NoteSession {
         return true;
     }
 
+    /** Replaces the line at {@code lineStart} if it still reads {@code expected} (a task's dates from read mode). */
+    public boolean replaceLine(int lineStart, String expected, String replacement) {
+        String current = text.get();
+        int end = lineStart + expected.length();
+        if (lineStart < 0 || end > current.length() || !current.startsWith(expected, lineStart)
+                || (end < current.length() && current.charAt(end) != '\n' && current.charAt(end) != '\r')) return false;
+        String updated = current.substring(0, lineStart) + replacement + current.substring(end);
+        if (updated.equals(current)) return false;
+        applyLocalMutation(updated);
+        return true;
+    }
+
     private void applyLocalMutation(String updated) {
         text.set(updated);
         dirty = true;

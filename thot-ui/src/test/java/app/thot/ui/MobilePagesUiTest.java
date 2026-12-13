@@ -119,6 +119,7 @@ class MobilePagesUiTest extends ApplicationTest {
         awaitNotes();
         interact(shell::showFinance);
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> lookup(".finance-row").tryQuery().isPresent());
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> !shell.pageTransition().isRunning());
         WaitForAsyncUtils.waitForFxEvents();
     }
 
@@ -221,6 +222,7 @@ class MobilePagesUiTest extends ApplicationTest {
         awaitNotes();
         interact(shell::showSettings);
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> lookup("#settings-glass-effect").tryQuery().isPresent());
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> !shell.pageTransition().isRunning());
         WaitForAsyncUtils.waitForFxEvents();
     }
 

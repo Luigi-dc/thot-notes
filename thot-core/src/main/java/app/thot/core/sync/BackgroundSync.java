@@ -5,10 +5,13 @@ import app.thot.core.storage.VaultStorage;
 
 import app.thot.core.settings.AppSettings;
 import app.thot.core.storage.AtomicFileWriter;
+import app.thot.core.task.ReminderFile;
 import app.thot.core.vault.VaultConfig;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.ZoneId;
 
 /**
  * The sync with no app around it: the phone's background process runs this, on
@@ -32,19 +35,31 @@ public final class BackgroundSync {
         boolean open = root != null && root.exists(".thot");
         SyncService service = new SyncService(devices,
                 () -> open ? local(devices, root) : null,
-                new SyncService.Listener() {
-                    @Override
-                    public void vaultState(String vaultId, String digest) {
-                        try {
-                            AtomicFileWriter.writeAtomically(radioState, vaultId.isEmpty() ? "" : vaultId + "\n" + digest);
-                        } catch (IOException e) {
-                            System.err.println("[sync] radio state: " + e.getMessage());
-                        }
-                    }
-                });
+                listener(open ? root : null, radioState));
         service.setAutomatic(settings.getBoolean("sync.auto", true));
         service.start();
         return service;
+    }
+
+    /** Announces the vault over Bluetooth and, after a sync that brought changes, rewrites the reminder file. */
+    static SyncService.Listener listener(VaultStorage root, Path radioState) {
+        return new SyncService.Listener() {
+            @Override
+            public void vaultState(String vaultId, String digest) {
+                try {
+                    AtomicFileWriter.writeAtomically(radioState, vaultId.isEmpty() ? "" : vaultId + "\n" + digest);
+                } catch (IOException e) {
+                    System.err.println("[sync] radio state: " + e.getMessage());
+                }
+            }
+
+            @Override
+            public void syncFinished(SyncSession.Result result) {
+                if (root == null || result.changedNothing()) return;
+                ReminderFile.write(radioState.resolveSibling("thot_reminders.txt"),
+                        ReminderFile.reminders(ReminderFile.scan(root), ZoneId.systemDefault(), Instant.now()));
+            }
+        };
     }
 
     private static SyncSession.Local local(SyncDevices devices, VaultStorage root) {

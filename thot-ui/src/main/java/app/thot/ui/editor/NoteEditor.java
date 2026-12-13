@@ -57,6 +57,9 @@ public interface NoteEditor {
 
     void attachment();
 
+    /** Opens the due date and reminder picker for the task under the caret. */
+    default void editDates() {}
+
     /** Whether the whole note can be written as plain Markdown here, the editor being something else. */
     default boolean canEditAsText() { return false; }
 

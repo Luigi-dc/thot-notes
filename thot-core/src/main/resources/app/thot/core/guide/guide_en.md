@@ -269,6 +269,30 @@ From the bar (**List**, **Task**) or by typing `- `, `1. ` or `- [ ] ` at the st
 
 You tick the boxes with a tap: the note saves by itself.
 
+### Dates and reminders
+
+A task can have a **due date** and a **reminder**. Put the cursor on the task's line and tap **Date** in the formatting bar (the calendar icon: it shows only on lines with a box). **Date and reminder** opens:
+
+1. Under **Due**, pick **Today**, **Tomorrow**, **In a week** or a day on the calendar.
+2. To be reminded, turn on **Reminder** and pick the day and the time (**9:00**, **18:00** or a time you type).
+3. Tap **Done**. **Remove** clears the due date and the reminder.
+
+In the note the date becomes a chip, for example **Dec 20 · 9:00**, with a bell when there is a reminder; it turns red when the due date has passed and the task is not done. Tap the chip to change it. **Done** stays off while the reminder's time has already passed.
+
+In the file the date is written like this, as other Markdown apps do:
+
+```markdown
+- [ ] Pay the rent 📅 2026-12-20 ⏰ 2026-12-20 09:00
+```
+
+📱 On the phone the reminder arrives as a notification, even with Thot closed, give or take a few minutes. The first time, Android asks for permission: if you refuse, you turn notifications back on in Android's settings. Tap the notification to open the note. A reminder due while the phone is off does not arrive later.
+
+🖥️ On the computer there are no notifications: the dates show in the note and on the Tasks page.
+
+### The Tasks page
+
+At the top of the **Notes** list there is the **Tasks** row, with how many tasks are overdue and how many are due today. Tap it to see the open tasks of every note, grouped as **Overdue**, **Today**, **Upcoming** and **No date**. Tap the box to tick it (it saves in the note), tap the text to open the note at that line. **Show done** also shows the ones already done.
+
 ### Tables
 
 A table already looks laid out and never shows the `|` symbols. To edit it:

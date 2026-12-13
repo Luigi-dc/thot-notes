@@ -29,14 +29,34 @@ public final class ThotShare {
     private static final String INCOMING_FILE = "thot_share_incoming.txt";
     private static final String CACHE_DIR = "share";
 
+    private static final String OPEN_NOTE = "thot.openNote";
+    private static final String OPEN_NOTE_FILE = "thot_open_note.txt";
+
     private ThotShare() {}
+
+    private static void writeOpenNote(Activity activity, String note) {
+        File temp = new File(activity.getFilesDir(), OPEN_NOTE_FILE + ".tmp");
+        try (OutputStream out = new FileOutputStream(temp)) {
+            out.write(note.getBytes("UTF-8"));
+        } catch (Exception e) {
+            return;
+        }
+        temp.renameTo(new File(activity.getFilesDir(), OPEN_NOTE_FILE));
+    }
 
     public static void handle(final Activity activity, final Intent intent) {
         if (activity == null || intent == null) return;
-        final String action = intent.getAction();
-        if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action)) return;
         // Reopened from Recents, Android hands back the intent that started the task.
         if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        String note = intent.getStringExtra(OPEN_NOTE);
+        if (note != null) {
+            // A tapped reminder (ThotSyncService.ReminderReceiver): AndroidOpenNote opens the note.
+            intent.removeExtra(OPEN_NOTE);
+            writeOpenNote(activity, note);
+            return;
+        }
+        final String action = intent.getAction();
+        if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action)) return;
         final CharSequence subject = intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT);
         final CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
         final List<Uri> uris = streams(intent, action);

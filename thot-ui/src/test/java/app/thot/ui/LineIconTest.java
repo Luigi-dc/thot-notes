@@ -21,4 +21,11 @@ class LineIconTest {
         assertNotEquals(path(LineIcon.of(Feather.FILE_TEXT, 24)), coin, "not the fallback icon");
         assertNotEquals(coin, path(LineIcon.of(LineIcon.EURO_COIN, 18)), "scaled to the size asked");
     }
+
+    @Test
+    void theReminderBellIsABell() {
+        String bell = path(app.thot.ui.nav.Ui.icon(Feather.BELL, 11));
+        assertFalse(bell.isBlank());
+        assertNotEquals(path(LineIcon.of(Feather.FILE_TEXT, 11)), bell, "not the fallback icon");
+    }
 }

@@ -1,6 +1,7 @@
 package com.thot.android;
 
 import android.app.Activity;
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -9,6 +10,7 @@ import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
@@ -18,12 +20,14 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
+import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Keeps the vault in sync while Thot is hidden or closed, when the user turned
@@ -64,6 +68,134 @@ public final class ThotSyncService extends Service {
     public static final class BootReceiver extends BroadcastReceiver {
         @Override public void onReceive(Context context, Intent intent) {
             if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) appHidden(context);
+            Reminders.schedule(context);
+        }
+    }
+
+    /**
+     * The alarms of files/thot_reminders.txt (one line each: local wall time yyyy-MM-ddTHH:mm, id,
+     * note path, text, tab-separated), written by the app and by the background
+     * sync. Each schedule cancels the alarms it set last time, so a task edited,
+     * done or removed never rings.
+     */
+    public static final class Reminders {
+
+        static final String FILE = "thot_reminders.txt";
+        private static final String ASK_FILE = "thot_notify_ask";
+        private static final String PREFS = "thot_reminders";
+        /** Apart from PREFS: the main process must never write back a stale copy of the alarm ids. */
+        private static final String ASKED_PREFS = "thot_notify_asked";
+
+        private Reminders() {}
+
+        // The main and :sync processes may both run this at once (synchronized holds only per
+        // process): harmless while both read the same file, as the last one leaves the same alarms
+        // and ids; it would not be if they could read different contents of the file.
+        @SuppressWarnings("deprecation") // MODE_MULTI_PROCESS: the :sync process schedules too.
+        public static synchronized void schedule(Context context) {
+            if (Build.VERSION.SDK_INT < 26) return; // the notification needs a channel
+            AlarmManager alarms = context.getSystemService(AlarmManager.class);
+            SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_MULTI_PROCESS);
+            for (String id : prefs.getString("ids", "").split(",")) {
+                try {
+                    PendingIntent old = PendingIntent.getBroadcast(context, Integer.parseInt(id),
+                            new Intent(context, ReminderReceiver.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_NO_CREATE);
+                    if (old != null) alarms.cancel(old);
+                } catch (RuntimeException skipped) {
+                    // Empty or unreadable: nothing to cancel.
+                }
+            }
+            StringBuilder ids = new StringBuilder();
+            try {
+                long now = System.currentTimeMillis();
+                for (String line : readAll(new File(context.getFilesDir(), FILE)).split("\n")) {
+                    try {
+                        String[] part = line.split("\t", 4);
+                        if (part.length < 4) continue;
+                        // Local wall time: this phone's zone now, so a zone change keeps 9:00 at 9:00.
+                        long at = java.time.LocalDateTime.parse(part[0])
+                                .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+                        if (at <= now) continue;
+                        int id = Integer.parseInt(part[1]);
+                        Intent ring = new Intent(context, ReminderReceiver.class)
+                                .putExtra("id", id).putExtra("note", part[2]).putExtra("text", part[3]);
+                        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, PendingIntent.getBroadcast(context, id, ring,
+                                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+                        if (ids.length() > 0) ids.append(',');
+                        ids.append(id);
+                    } catch (RuntimeException badLine) {
+                        Log.w(TAG, "reminder line skipped: " + line, badLine);
+                    }
+                }
+            } finally {
+                // The alarms actually set, so the next schedule cancels every one of them.
+                prefs.edit().putString("ids", ids.toString()).commit();
+            }
+        }
+
+        /** Events from ThotSelectionMenu's observer: the file changed, or a reminder was just set. */
+        static boolean handle(final Activity activity, String path) {
+            if (FILE.equals(path)) {
+                schedule(activity);
+                return true;
+            }
+            if (!ASK_FILE.equals(path)) return false;
+            new File(activity.getFilesDir(), ASK_FILE).delete();
+            activity.runOnUiThread(new Runnable() {
+                @Override public void run() { askOrSayOff(activity); }
+            });
+            return true;
+        }
+
+        /** Asks once (Android 13+); afterwards, says so when notifications are off. Thot does not ask again. */
+        private static void askOrSayOff(Activity activity) {
+            String permission = "android.permission.POST_NOTIFICATIONS";
+            SharedPreferences prefs = activity.getSharedPreferences(ASKED_PREFS, Context.MODE_PRIVATE);
+            if (Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED
+                    && !prefs.getBoolean("asked", false)) {
+                prefs.edit().putBoolean("asked", true).apply();
+                activity.requestPermissions(new String[]{permission}, PERMISSION_REQUEST + 1);
+                return;
+            }
+            if (!activity.getSystemService(NotificationManager.class).areNotificationsEnabled()) {
+                boolean italian = "it".equals(Locale.getDefault().getLanguage());
+                Toast.makeText(activity, italian
+                        ? "Notifiche disattivate: le attivi nelle impostazioni di Android"
+                        : "Notifications are off: turn them on in Android's settings", Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    /** A reminder's time: one notification, which opens Thot on the task's note. */
+    public static final class ReminderReceiver extends BroadcastReceiver {
+        private static final String REMINDER_CHANNEL = "thot-reminders";
+
+        @Override public void onReceive(Context context, Intent intent) {
+            if (Build.VERSION.SDK_INT < 26) return;
+            int id = intent.getIntExtra("id", 0);
+            String note = intent.getStringExtra("note");
+            String text = intent.getStringExtra("text");
+            if (note == null || text == null) return;
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            manager.createNotificationChannel(new NotificationChannel(REMINDER_CHANNEL, "Promemoria", NotificationManager.IMPORTANCE_DEFAULT));
+            String name = note.substring(note.lastIndexOf('/') + 1);
+            if (name.endsWith(".md")) name = name.substring(0, name.length() - 3);
+            Intent open = new Intent().setClassName(context, "com.gluonhq.helloandroid.MainActivity")
+                    .putExtra("thot.openNote", note)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Notification notification = new Notification.Builder(context, REMINDER_CHANNEL)
+                    .setSmallIcon(context.getApplicationInfo().icon)
+                    .setContentTitle(text)
+                    .setContentText(name)
+                    .setAutoCancel(true)
+                    .setContentIntent(PendingIntent.getActivity(context, id, open,
+                            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                    .build();
+            try {
+                manager.notify(REMINDER_CHANNEL, id, notification);
+            } catch (SecurityException off) {
+                // Permission refused: the reminder stays in the note and on the Task page.
+            }
         }
     }
 
@@ -114,7 +246,8 @@ public final class ThotSyncService extends Service {
         }
         observer = new FileObserver(getFilesDir().getAbsolutePath(), FileObserver.MOVED_TO | FileObserver.CLOSE_WRITE) {
             @Override public void onEvent(int event, String path) {
-                if (VISIBLE_FILE.equals(path)) main.post(new Runnable() {
+                if (Reminders.FILE.equals(path)) Reminders.schedule(ThotSyncService.this);
+                else if (VISIBLE_FILE.equals(path)) main.post(new Runnable() {
                     @Override public void run() { stopIfAppVisible(); }
                 });
             }
@@ -154,6 +287,17 @@ public final class ThotSyncService extends Service {
     @Override
     public IBinder onBind(Intent intent) {
         return null;
+    }
+
+    private static String readAll(File file) {
+        try (FileInputStream in = new FileInputStream(file)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private static String read(File file) {

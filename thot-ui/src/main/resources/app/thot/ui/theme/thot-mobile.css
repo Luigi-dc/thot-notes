@@ -130,6 +130,12 @@
     -fx-font-weight: bold;
 }
 
+/* The editor's date chip stays a small regular-weight pill, as on desktop. */
+.button.task-date-chip {
+    -fx-font-family: "Thot Text";
+    -fx-font-weight: normal;
+}
+
 /* Thot Text has regular and bold only; where Inter asks for Medium or SemiBold the bold face
    keeps the hierarchy. */
 .note-cell .note-title, .editor-title, .vault-name, .sidebar-vault, .search-result .result-title,

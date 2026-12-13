@@ -269,6 +269,30 @@ Dalla barra (**Elenco**, **Attività**) o scrivendo `- `, `1. ` o `- [ ] ` all'i
 
 Le caselle si spuntano con un tocco: la nota si salva da sola.
 
+### Date e promemoria
+
+Un'attività può avere una **scadenza** e un **promemoria**. Metti il cursore sulla riga dell'attività e tocca **Data** nella barra di formattazione (l'icona del calendario: compare solo sulle righe con la casella). Si apre **Data e promemoria**:
+
+1. In **Scadenza** scegli **Oggi**, **Domani**, **Tra una settimana** o un giorno del calendario.
+2. Per farti avvisare, accendi **Promemoria**, scegli il giorno e l'ora (**9:00**, **18:00** o un'ora scritta da te).
+3. Tocca **Fatto**. **Togli** cancella scadenza e promemoria.
+
+Nella nota la data diventa un'etichetta, per esempio **20 dic · 9:00**, con una campanella se c'è un promemoria; è rossa se la scadenza è passata e l'attività non è fatta. Tocca l'etichetta per cambiarla. **Fatto** resta spento finché l'ora del promemoria è già passata.
+
+Nel file la data è scritta così, come fanno altre app per Markdown:
+
+```markdown
+- [ ] Pagare l'affitto 📅 2026-12-20 ⏰ 2026-12-20 09:00
+```
+
+📱 Sul telefono il promemoria arriva come notifica, anche con Thot chiuso, con qualche minuto di tolleranza. La prima volta Android chiede il permesso: se lo neghi, le notifiche si riattivano dalle impostazioni di Android. Tocca la notifica per aprire la nota. Un promemoria che scade a telefono spento non arriva dopo.
+
+🖥️ Sul computer non ci sono notifiche: le date si vedono nella nota e nella pagina Task.
+
+### La pagina Task
+
+In cima all'elenco delle **Note** c'è la riga **Task**, con quante attività sono scadute e quante scadono oggi. Toccala per vedere le attività aperte di tutte le note, divise in **Scaduti**, **Oggi**, **Prossimi** e **Senza data**. Tocca la casella per spuntarla (si salva nella nota), tocca il testo per aprire la nota su quella riga. **Mostra fatti** fa vedere anche quelle già fatte.
+
 ### Tabelle
 
 Una tabella si vede già impaginata e non mostra mai i simboli `|`. Per modificarla:

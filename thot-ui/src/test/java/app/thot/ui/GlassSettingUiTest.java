@@ -111,6 +111,7 @@ class GlassSettingUiTest extends ApplicationTest {
         awaitNotes();
         interact(shell::showSettings);
         WaitForAsyncUtils.waitForFxEvents();
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> !shell.pageTransition().isRunning());
     }
 
     @Test

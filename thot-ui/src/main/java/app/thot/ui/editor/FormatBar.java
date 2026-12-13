@@ -81,6 +81,7 @@ public final class FormatBar extends ScrollPane {
                 styleButton("format.heading", Feather.TYPE, editor::heading, "heading"),
                 separator(),
                 styleButton("format.task", Feather.CHECK_SQUARE, editor::taskItem, "task"),
+                dateButton(),
                 styleButton("format.list", Feather.LIST, editor::bulletList, "list"),
                 styleButton("format.quote", Feather.MESSAGE_SQUARE, editor::quote, "quote"),
                 styleButton("format.code", Feather.CODE, editor::codeBlock, "code"),
@@ -118,6 +119,19 @@ public final class FormatBar extends ScrollPane {
         button.pseudoClassStateChanged(active, editor.activeStyles().contains(mark));
         editor.activeStyles().addListener((javafx.collections.SetChangeListener<String>) change ->
                 button.pseudoClassStateChanged(active, editor.activeStyles().contains(mark)));
+        return button;
+    }
+
+    /** The task's due date and reminder: shown only while the caret is on a task line. */
+    private Button dateButton() {
+        Button button = button("format.date", Feather.CALENDAR, editor::editDates);
+        Runnable sync = () -> {
+            boolean task = editor.activeStyles().contains("task");
+            button.setVisible(task);
+            button.setManaged(task);
+        };
+        sync.run();
+        editor.activeStyles().addListener((javafx.collections.SetChangeListener<String>) change -> sync.run());
         return button;
     }
 

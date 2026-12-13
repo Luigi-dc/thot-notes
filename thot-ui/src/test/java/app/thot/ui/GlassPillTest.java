@@ -29,15 +29,17 @@ class GlassPillTest extends ApplicationTest {
 
     private GlassPill pill;
     private Button finance;
+    private Button notes;
 
     @Start
     public void start(Stage stage) {
         finance = item("Finance", Feather.CREDIT_CARD);
+        notes = item("Notes", Feather.FILE_TEXT);
         Button plus = new Button();
         plus.setGraphic(Ui.icon(Feather.PLUS, 24));
         plus.setAccessibleText("New");
         pill = new GlassPill(
-                List.of(item("Notes", Feather.FILE_TEXT), item("Search", Feather.SEARCH)),
+                List.of(notes, item("Search", Feather.SEARCH)),
                 plus,
                 List.of(finance, item("Settings", Feather.SETTINGS)));
         StackPane root = new StackPane(pill);
@@ -120,8 +122,53 @@ class GlassPillTest extends ApplicationTest {
         assertEquals(0.30, tintOpacity(), 0.01);
     }
 
+    private double xInPill(Button button) {
+        return pill.sceneToLocal(button.localToScene(0, 0)).getX();
+    }
+
+    @Test
+    void slideMovesFromOldToNewAndEnds() {
+        settle();
+        Region slide = (Region) pill.lookup(".pill-slide");
+        interact(() -> {
+            pill.slideHighlight(notes, finance, javafx.util.Duration.millis(200));
+            assertTrue(pill.isSliding());
+            assertTrue(pill.getStyleClass().contains("sliding"));
+            assertTrue(slide.isVisible());
+            assertEquals(xInPill(notes), slide.getLayoutX(), 1);
+        });
+        sleep(500);
+        WaitForAsyncUtils.waitForFxEvents();
+        assertFalse(pill.isSliding());
+        assertFalse(pill.getStyleClass().contains("sliding"));
+        assertFalse(slide.isVisible());
+    }
+
+    @Test
+    void slideFromNullDoesNothing() {
+        settle();
+        interact(() -> pill.slideHighlight(null, finance, javafx.util.Duration.millis(200)));
+        assertFalse(pill.isSliding());
+        assertFalse(pill.getStyleClass().contains("sliding"));
+    }
+
     private double tintOpacity() {
         Region tint = (Region) pill.lookup(".glass-pill-tint");
         return ((Color) tint.getBackground().getFills().get(0).getFill()).getOpacity();
+    }
+
+    @Test
+    void settingTheSamePlainStateChangesNothing() {
+        int[] changes = {0};
+        interact(() -> {
+            pill.setPlain(true);
+            pill.getStyleClass().addListener((javafx.collections.ListChangeListener<String>) change -> changes[0]++);
+            // The shell asks again on every glass frame: the class must not blink off and back on.
+            pill.setPlain(true);
+        });
+        assertEquals(0, changes[0]);
+        assertTrue(pill.isPlain());
+        interact(() -> pill.setPlain(false));
+        assertFalse(pill.isPlain());
     }
 }

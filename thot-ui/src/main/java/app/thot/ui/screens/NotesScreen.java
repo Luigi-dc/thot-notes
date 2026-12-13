@@ -55,6 +55,8 @@ public final class NotesScreen implements Screen {
     private final HBox tagChips = new HBox(6);
     private final ToggleButton allButton = new ToggleButton();
     private final ToggleButton bookmarksButton = new ToggleButton();
+    private final Button taskCard = new Button();
+    private final ListChangeListener<NoteMeta> taskCardListener = change -> countTasks();
     private final VBox emptyState = new VBox(10);
     private final Label emptyTitle = new Label();
     private final Label emptyBody = new Label();
@@ -155,7 +157,15 @@ public final class NotesScreen implements Screen {
         tagScroll.visibleProperty().bind(tagChips.visibleProperty());
         tagScroll.managedProperty().bind(tagChips.managedProperty());
 
-        VBox header = new VBox(10, titleRow, Ui.searchBox(search), filters, tagScroll);
+        taskCard.setId("task-card");
+        taskCard.getStyleClass().add("task-card");
+        taskCard.setMaxWidth(Double.MAX_VALUE);
+        taskCard.setGraphic(Ui.icon(org.kordamp.ikonli.feather.Feather.CHECK_SQUARE, 17, "task-card-icon"));
+        taskCard.setOnAction(event -> {
+            shell.inkFrom(taskCard, false);
+            shell.showTasks();
+        });
+        VBox header = new VBox(10, titleRow, taskCard, Ui.searchBox(search), filters, tagScroll);
         header.getStyleClass().add("notes-header");
         header.setPadding(new Insets(18, 18, 10, 18));
         root.setTop(header);
@@ -207,6 +217,8 @@ public final class NotesScreen implements Screen {
         };
         bookmarksListener = observable -> refilter();
         context.notes().addListener(notesListener);
+        context.notes().addListener(taskCardListener);
+        countTasks();
         context.bookmarksVersionProperty().addListener(bookmarksListener);
         context.colorsVersionProperty().addListener(colorsListener);
         recolorFolders();
@@ -308,8 +320,23 @@ public final class NotesScreen implements Screen {
     @Override
     public void dispose() {
         context.notes().removeListener(notesListener);
+        context.notes().removeListener(taskCardListener);
         context.bookmarksVersionProperty().removeListener(bookmarksListener);
         context.colorsVersionProperty().removeListener(colorsListener);
+    }
+
+    /** The card's line: what is overdue and what is due today. */
+    private void countTasks() {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        long overdue = 0, dueToday = 0;
+        for (var row : TaskScreen.allRows(context)) {
+            if (row.done() || row.due() == null) continue;
+            if (row.due().isBefore(today)) overdue++;
+            else if (row.due().equals(today)) dueToday++;
+        }
+        String counts = overdue + dueToday == 0 ? context.i18n().t("tasks.cardNone")
+                : context.i18n().f("tasks.card", overdue, dueToday);
+        taskCard.setText(context.i18n().t("tasks.title") + " · " + counts);
     }
 
     private void refilter() {

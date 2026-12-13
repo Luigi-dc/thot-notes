@@ -20,7 +20,7 @@ public final class MarkdownHighlighter {
             "md-h1", "md-h2", "md-h3", "md-h4", "md-h5", "md-h6",
             "md-bold", "md-italic", "md-strike", "md-code", "md-link",
             "md-wikilink", "md-tag", "md-quote", "md-marker", "md-task-marker",
-            "md-math", "md-frontmatter", "md-hidden", "md-bullet", "md-hidden-edge"
+            "md-math", "md-frontmatter", "md-hidden", "md-bullet", "md-hidden-edge", "md-task-date"
     };
 
     private static final int H1 = 1;
@@ -57,6 +57,8 @@ public final class MarkdownHighlighter {
      * dimmed, when the writer edits it as text (the drawing covers it, caret or not, otherwise).
      */
     private static final int TABLE_LINE = 1 << 23;
+    /** A task's due date or reminder, written ("📅 2026-12-20"): transparent under the editor's chip. */
+    private static final int DATE = 1 << 24;
     /** A list item's opening, its indent, marker and task box: read mode draws a dot or a box instead. */
     private static final Pattern LIST_ITEM = Pattern.compile(
             "^((?:[ \\t]{0,3}>[ \\t]?)*)([ \\t]*)([-*+]|\\d{1,9}[.)])([ \\t]+)(\\[([ xX])](?:[ \\t]|$))?");
@@ -339,7 +341,10 @@ public final class MarkdownHighlighter {
                                   java.util.List<ListItem> items, java.util.Set<Integer> openItems) {
         {
             for (int i = 0; i < masks.length; i++) {
-                if (i >= revealStart && i < revealEnd) continue;
+                if (i >= revealStart && i < revealEnd) {
+                    masks[i] &= ~DATE; // written as text: the date reads as written
+                    continue;
+                }
                 if ((masks[i] & TABLE_LINE) != 0) masks[i] |= HIDDEN;
                 if ((masks[i] & MARKER) != 0 && (masks[i] & LINE_MARKER) == 0) masks[i] |= HIDDEN;
             }
@@ -420,6 +425,14 @@ public final class MarkdownHighlighter {
         }
 
         styleInline(line, lineStart, taskEnd, masks, defined);
+        if (taskEnd >= 0 && (line.contains("📅") || line.contains("⏰"))) {
+            for (app.thot.core.task.TaskDates.Span span : app.thot.core.task.TaskDates.spans(line)) {
+                if (span.start() < taskEnd || has(masks, lineStart + span.start(), lineStart + span.end(), CODE)) continue;
+                // A date that is no real date stays as written, with no chip over it.
+                if (app.thot.ui.task.DateChip.parse(line.substring(span.start(), span.end())) == null) continue;
+                fill(masks, lineStart + span.start(), lineStart + span.end(), DATE);
+            }
+        }
     }
 
     /**
@@ -646,6 +659,7 @@ public final class MarkdownHighlighter {
         if ((mask & HIDDEN) != 0) classes.add("md-hidden");
         if ((mask & BULLET_SHOWN) != 0) classes.add("md-bullet");
         if ((mask & HIDDEN_EDGE) != 0) classes.add("md-hidden-edge");
+        if ((mask & DATE) != 0) classes.add("md-task-date");
         return List.copyOf(classes);
     }
 }

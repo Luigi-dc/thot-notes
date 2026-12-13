@@ -285,12 +285,14 @@ class GlassBackdropUiTest extends ApplicationTest {
         interact(() -> backdrop().reportTimingsForTest(2_000_000L));
         interact(shell::showNotes);
         WaitForAsyncUtils.waitForFxEvents();
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> !shell.pageTransition().isRunning());
         assertFalse(pill().isPlain(), "Notes keeps its blur");
     }
 
     private void settingsAt(double where) throws Exception {
         awaitNotes();
         interact(shell::showSettings);
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> !shell.pageTransition().isRunning());
         idle(300);
         javafx.scene.control.ScrollPane page = lookup(".scroll-pane").queryAllAs(javafx.scene.control.ScrollPane.class).stream()
                 .filter(p -> p.getContent() != null && p.getContent().lookup(".settings-page") != null).findFirst().orElseThrow();

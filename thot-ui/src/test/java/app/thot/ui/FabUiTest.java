@@ -339,6 +339,7 @@ class FabUiTest extends ApplicationTest {
         interact(() -> shell.showSearch("Nota"));
         // The results come in after the query has run.
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> searchList() != null);
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> !shell.pageTransition().isRunning());
         WaitForAsyncUtils.waitForFxEvents();
         ListView<?> list = searchList();
         interact(() -> list.scrollTo(list.getItems().size() - 1));

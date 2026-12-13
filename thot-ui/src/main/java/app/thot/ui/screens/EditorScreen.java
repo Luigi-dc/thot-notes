@@ -471,6 +471,11 @@ public final class EditorScreen implements Screen {
 
     public void revealAnchor(String anchor) {
         if (anchor == null || anchor.isBlank()) return;
+        if (anchor.matches("#L\\d+")) {
+            int at = Integer.parseInt(anchor.substring(2));
+            Platform.runLater(() -> editor.scrollToLine(at));
+            return;
+        }
         String needle = anchor.strip().toLowerCase(Locale.ROOT);
         int line = -1;
         for (MarkdownModel.Heading heading : NoteScanner.scan(session.path(), session.text()).headings()) {

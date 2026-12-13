@@ -454,6 +454,11 @@
 }
 .glass-pill .pill-item .ui-icon { -fx-background-color: -fx-text-secondary; }
 .glass-pill .pill-item.active { -fx-background-color: -fx-glass-active; }
+.glass-pill .pill-slide {
+    -fx-background-color: -fx-glass-active;
+    -fx-background-radius: 999px;
+}
+.glass-pill.sliding .pill-item.active { -fx-background-color: transparent; }
 .glass-pill .pill-item.active .ui-icon { -fx-background-color: -fx-text-primary; }
 .glass-pill .pill-plus {
     -fx-background-color: -fx-plus-veil;
@@ -1243,3 +1248,23 @@
 }
 
 .text-field.lock-pin:focused { -fx-border-color: -fx-accent; }
+
+/* The thin accent line on the edge of the ink blot (page transition). */
+
+/* The Task card at the top of Notes and the rows of the Task page. */
+.task-card {
+    -fx-alignment: center-left;
+    -fx-graphic-text-gap: 10px;
+    -fx-background-color: -fx-bg-surface;
+    -fx-background-radius: 12px;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-radius: 12px;
+    -fx-padding: 10px 14px;
+    -fx-text-fill: -fx-text-primary;
+    -fx-cursor: hand;
+}
+.task-card .task-card-icon { -fx-background-color: -fx-accent; }
+.task-scroll, .task-scroll > .viewport { -fx-background-color: transparent; }
+.task-group-title { -fx-padding: 14px 0 2px 0; }
+.task-row { -fx-padding: 8px 0; -fx-cursor: hand; }
+.task-text { -fx-text-fill: -fx-text-primary; }

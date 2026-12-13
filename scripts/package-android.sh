@@ -130,14 +130,14 @@ GP="$ROOT/thot-mobile/target/gluonfx/aarch64-android/gvm/android_project"
 # the source manifest, but keep the generated project pinned as well.
 sed -i 's/app\.thot\.notes/thot.notes/g' "$GP/app/src/main/AndroidManifest.xml"
 sed -i 's/app\.thot\.notes/thot.notes/g' "$GP/app/build.gradle"
-sed -i "s/android:versionCode='[0-9]*'/android:versionCode='6'/" "$GP/app/src/main/AndroidManifest.xml"
-sed -i "s/android:versionName='[^']*'/android:versionName='2.3.0'/" "$GP/app/src/main/AndroidManifest.xml"
+sed -i "s/android:versionCode='[0-9]*'/android:versionCode='8'/" "$GP/app/src/main/AndroidManifest.xml"
+sed -i "s/android:versionName='[^']*'/android:versionName='2.4.0'/" "$GP/app/src/main/AndroidManifest.xml"
 grep -q "package='thot.notes'" "$GP/app/src/main/AndroidManifest.xml" || {
   echo "ERROR: generated Android package is not thot.notes" >&2
   exit 1
 }
-grep -q "android:versionCode='6'" "$GP/app/src/main/AndroidManifest.xml" || {
-  echo "ERROR: generated Android versionCode is not 6" >&2
+grep -q "android:versionCode='8'" "$GP/app/src/main/AndroidManifest.xml" || {
+  echo "ERROR: generated Android versionCode is not 8" >&2
   exit 1
 }
 mkdir -p "$GP/app/src/main/java/com/thot/android"
@@ -775,6 +775,14 @@ mkdir -p "$GP/app/src/main/jniLibs/arm64-v8a"
 # Gluon's libfreetype.so (NDK r20) has a RELRO end Play flags on 16 KB devices:
 # use ours, rebuilt by scripts/build-freetype-android.sh.
 cp "$ROOT/thot-mobile/src/android/lib/arm64-v8a/libfreetype.so" "$GP/app/src/main/jniLibs/arm64-v8a/libfreetype.so"
+
+# libsubstrate.so leaves Native Image with its symbol tables (~5 MB the app never
+# reads). Strip them; keep the unstripped library next to the APK for native crashes.
+SUBSTRATE="$GP/app/src/main/jniLibs/arm64-v8a/libsubstrate.so"
+STRIP="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+mkdir -p "$OUT"
+cp "$SUBSTRATE" "$OUT/Thot-$DISPLAY_VERSION-$VARIANT-libsubstrate.debug.so"
+"$STRIP" --strip-unneeded "$SUBSTRATE"
 
 if [ "$VARIANT" = "release" ]; then
   KS_FILE="$ROOT/thot-mobile/keystore.jks"

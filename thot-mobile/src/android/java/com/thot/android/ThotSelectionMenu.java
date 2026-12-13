@@ -90,13 +90,20 @@ public final class ThotSelectionMenu {
                     // One watch per directory: this observer serves the whole
                     // file bridge, not just the selection menu.
                     if (!ThotFileBridge.handle(target, path) && !ThotBack.handle(target, path)
-                            && !ThotSyncService.handle(target, path)) {
+                            && !ThotSyncService.handle(target, path)
+                            && !ThotSyncService.Reminders.handle(target, path)) {
                         ThotFilePicker.handle(target, path);
                     }
                 }
             }
         };
         observer.startWatching();
+        // Alarms die with a force-stop and the reminder file is rewritten only when it
+        // changes: rebuild them once each time the app starts, off the UI thread.
+        final Context app = activity.getApplicationContext();
+        new Thread(new Runnable() {
+            @Override public void run() { ThotSyncService.Reminders.schedule(app); }
+        }, "thot-reminders").start();
     }
 
     private static void show(final Activity activity, String body) {

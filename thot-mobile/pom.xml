@@ -6,7 +6,7 @@
     <parent>
         <groupId>app.thot</groupId>
         <artifactId>thot-parent</artifactId>
-        <version>2.3.0</version>
+        <version>2.4.0</version>
     </parent>
 
     <artifactId>thot-mobile</artifactId>
@@ -43,7 +43,7 @@
                     <releaseConfiguration>
                         <vendor>Thot</vendor>
                         <appLabel>Thot</appLabel>
-                        <version>2.3.0</version>
+                        <version>2.4.0</version>
                     </releaseConfiguration>
                     <attachList>
                         <list>storage</list>
@@ -89,6 +89,16 @@
                          this for Android by default (iOS already uses it). -->
                     <nativeImageArgs>
                         <arg>-H:PageSize=16384</arg>
+                        <!-- Smaller image heap. GluonFX takes every .ttf/.xml from every
+                             jar: JLaTeXMath's fonts are useless on Android (math shows as
+                             source there, see MathRenderer), Noto Serif is the desktop
+                             title font, and core's Inter-Medium is never loaded. -->
+                        <arg>-H:ExcludeResources=org/scilab/.*</arg>
+                        <arg>-H:ExcludeResources=app/thot/ui/fonts/NotoSerif-.*</arg>
+                        <arg>-H:ExcludeResources=app/thot/core/fonts/Inter-Medium[.]ttf</arg>
+                        <!-- GluonFX adds +AddAllCharsets; Thot and PDFBox only need the
+                             standard charsets (UTF-8/16, ISO-8859-1, US-ASCII). -->
+                        <arg>-H:-AddAllCharsets</arg>
                     </nativeImageArgs>
                     <linkerArgs>
                         <arg>-Wl,-z,max-page-size=16384</arg>

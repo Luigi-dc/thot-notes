@@ -1,5 +1,10 @@
 package app.thot.ui.nav;
 
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
@@ -9,6 +14,8 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
+
+import javafx.util.Duration;
 
 import java.util.List;
 
@@ -23,7 +30,9 @@ public final class GlassPill extends StackPane {
     private final ImageView backdrop = new ImageView();
     private final Region tint = new Region();
     private final HBox row = new HBox(2);
+    private final Region slide = new Region();
     private final Button plus;
+    private Timeline slideTimeline;
 
     public GlassPill(List<Button> left, Button plus, List<Button> right) {
         this.plus = plus;
@@ -55,7 +64,14 @@ public final class GlassPill extends StackPane {
         row.getChildren().add(plus);
         for (Button button : right) row.getChildren().add(item(button));
 
-        getChildren().addAll(backdropHost, tint, row);
+        // The moving highlight: under the icons, above the tint, out of the layout, shown only while sliding.
+        slide.getStyleClass().add("pill-slide");
+        slide.setManaged(false);
+        slide.setMouseTransparent(true);
+        slide.setVisible(false);
+        slide.resize(56, 48);
+
+        getChildren().addAll(backdropHost, tint, slide, row);
     }
 
     private static Button item(Button button) {
@@ -75,12 +91,57 @@ public final class GlassPill extends StackPane {
     }
 
     public void setPlain(boolean plain) {
-        getStyleClass().remove("plain");
-        if (plain) getStyleClass().add("plain");
+        // Asked again on every glass frame: touch the class only on a change, or CSS reruns and it blinks off.
+        if (plain != isPlain()) {
+            if (plain) getStyleClass().add("plain");
+            else getStyleClass().remove("plain");
+        }
         backdrop.setVisible(!plain);
     }
 
     public boolean isPlain() {
         return getStyleClass().contains("plain");
+    }
+
+    /**
+     * Slides the active highlight from one place to another over the given time. While it moves,
+     * the places' own highlight is hidden; afterwards the pill is as it was. Does nothing if
+     * {@code from} is null or not in the pill.
+     */
+    public void slideHighlight(Button from, Button to, Duration duration) {
+        if (from == null || to == null || !row.getChildren().contains(from)) return;
+        if (slideTimeline != null) slideTimeline.stop();
+        double fromX = xInPill(from);
+        double toX = xInPill(to);
+        slide.setLayoutX(fromX);
+        slide.setLayoutY(yInPill(from));
+        slide.setVisible(true);
+        getStyleClass().remove("sliding");
+        getStyleClass().add("sliding");
+        slideTimeline = new Timeline(
+                new KeyFrame(Duration.ZERO, new KeyValue(slide.layoutXProperty(), fromX)),
+                new KeyFrame(duration, new KeyValue(slide.layoutXProperty(), toX, Interpolator.SPLINE(0.2, 0.8, 0.2, 1))));
+        slideTimeline.setOnFinished(e -> {
+            slide.setVisible(false);
+            getStyleClass().remove("sliding");
+            slideTimeline = null;
+        });
+        slideTimeline.play();
+    }
+
+    public boolean isSliding() {
+        return slideTimeline != null;
+    }
+
+    private double xInPill(Button button) {
+        return pillPoint(button).getX();
+    }
+
+    private double yInPill(Button button) {
+        return pillPoint(button).getY();
+    }
+
+    private Point2D pillPoint(Button button) {
+        return sceneToLocal(button.localToScene(0, 0));
     }
 }

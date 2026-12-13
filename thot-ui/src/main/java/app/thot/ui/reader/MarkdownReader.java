@@ -376,6 +376,9 @@ public final class MarkdownReader extends StackPane {
         private final List<FootnoteDefinition> footnoteDefinitions = new ArrayList<>();
         private final List<MarkdownModel.Heading> sourceHeadings;
         private int taskIndex;
+        /** The task whose own text is being drawn, its dates as chips; -1 outside one. */
+        private int dateTask = -1;
+        private boolean dateTaskDone;
         private int headingIndex;
         private boolean writing;
         /** In the live editor: opens the drawn block's Markdown (null in Read mode and the block editor). */
@@ -522,10 +525,16 @@ public final class MarkdownReader extends StackPane {
                 }
                 VBox content = new VBox(2);
                 content.getStyleClass().add("reader-list-content");
+                int outerTask = dateTask;
+                boolean outerDone = dateTaskDone;
+                dateTask = task != null ? taskIndex - 1 : -1;
+                dateTaskDone = task != null && task.isChecked();
                 for (org.commonmark.node.Node itemChild = item.getFirstChild(); itemChild != null; itemChild = itemChild.getNext()) {
                     if (itemChild instanceof TaskListItemMarker) continue;
                     renderBlock(itemChild, content);
                 }
+                dateTask = outerTask;
+                dateTaskDone = outerDone;
                 HBox.setHgrow(content, Priority.ALWAYS);
                 row.getChildren().addAll(markerNode, content);
                 list.getChildren().add(row);
@@ -838,6 +847,27 @@ public final class MarkdownReader extends StackPane {
 
         private void addText(TextFlow flow, String value, Set<String> styles, Runnable action) {
             if (value.isEmpty()) return;
+            if (dateTask >= 0 && (value.contains("📅") || value.contains("⏰"))) {
+                // A task's dates read as a chip, as in the editor; a date that is no date stays as written.
+                int at = 0;
+                for (app.thot.core.task.TaskDates.Span span : app.thot.core.task.TaskDates.spans(value)) {
+                    app.thot.ui.task.DateChip.Dates dates = app.thot.ui.task.DateChip.parse(value.substring(span.start(), span.end()));
+                    if (dates == null) continue;
+                    addPlainText(flow, value.substring(at, span.start()), styles, action);
+                    int index = dateTask;
+                    javafx.scene.control.Button chip = app.thot.ui.task.DateChip.create(context.i18n(), dates, dateTaskDone, () -> editTaskDates(index));
+                    chip.setMouseTransparent(!interactive);
+                    flow.getChildren().add(chip);
+                    at = span.end();
+                }
+                addPlainText(flow, value.substring(at), styles, action);
+                return;
+            }
+            addPlainText(flow, value, styles, action);
+        }
+
+        private void addPlainText(TextFlow flow, String value, Set<String> styles, Runnable action) {
+            if (value.isEmpty()) return;
             Text text = new Text(value);
             applyStyles(text, styles);
             if (action != null) {
@@ -849,6 +879,24 @@ public final class MarkdownReader extends StackPane {
                 text.setCursor(javafx.scene.Cursor.HAND);
             }
             flow.getChildren().add(text);
+        }
+
+        /** The picker for the nth task; its answer is written through the session, the dates only. */
+        private void editTaskDates(int index) {
+            String text = session.text();
+            List<app.thot.core.task.TaskListMutator.TaskMarker> tasks = app.thot.core.task.TaskListMutator.tasks(text);
+            if (index >= tasks.size()) return;
+            int lineStart = tasks.get(index).lineStart();
+            int lineEnd = text.indexOf('\n', lineStart);
+            String raw = text.substring(lineStart, lineEnd < 0 ? text.length() : lineEnd);
+            if (raw.endsWith("\r")) raw = raw.substring(0, raw.length() - 1);
+            String line = raw;
+            app.thot.ui.task.DateChip.Dates now = app.thot.ui.task.DateChip.ofLine(line);
+            app.thot.ui.task.DatePickerSheet.show(shell.overlays(), context.i18n(), now.due(), now.remind(), (due, remind) -> {
+                if (java.util.Objects.equals(due, now.due()) && java.util.Objects.equals(remind, now.remind())) return;
+                if (!session.replaceLine(lineStart, line, app.thot.core.task.TaskDates.withDates(line, due, remind))) refresh();
+                else if (remind != null) app.thot.ui.platform.AndroidNotify.ask();
+            });
         }
 
         private void applyStyles(Text text, Set<String> styles) {

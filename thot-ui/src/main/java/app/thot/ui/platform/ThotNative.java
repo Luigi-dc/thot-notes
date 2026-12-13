@@ -49,20 +49,39 @@ public final class ThotNative {
         return loaded;
     }
 
-    /** The APK keeps native libraries uncompressed inside base.apk, where GraalVM's library path does not look. */
+    /**
+     * The APK keeps native libraries uncompressed inside itself, where GraalVM's library
+     * path does not look: in base.apk when installed from an APK, in
+     * split_config.arm64_v8a.apk when installed from Play's app bundle.
+     */
     private static boolean loadFromApk() {
         try {
-            for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of("/proc/self/maps"))) {
-                int at = line.indexOf('/');
-                if (at >= 0 && line.endsWith("/base.apk")) {
-                    System.load(line.substring(at) + "!/lib/arm64-v8a/libthotpicker.so");
+            for (String apk : apks(java.nio.file.Files.readAllLines(java.nio.file.Path.of("/proc/self/maps")))) {
+                try {
+                    System.load(apk + "!/lib/arm64-v8a/libthotpicker.so");
                     return true;
+                } catch (Throwable notHere) {
+                    System.err.println("[thot-native] not in " + apk + ": " + notHere);
                 }
             }
         } catch (Throwable error) {
             System.err.println("[thot-native] load from apk failed: " + error);
         }
         return false;
+    }
+
+    /** The app's own APK files mapped in this process, base.apk first. */
+    static java.util.List<String> apks(java.util.List<String> maps) {
+        java.util.Set<String> found = new java.util.LinkedHashSet<>();
+        for (String line : maps) {
+            int at = line.indexOf('/');
+            if (at >= 0 && line.endsWith("/base.apk")) found.add(line.substring(at));
+        }
+        for (String line : maps) {
+            int at = line.indexOf('/');
+            if (at >= 0 && line.matches(".*/split_[^/]*\\.apk")) found.add(line.substring(at));
+        }
+        return new java.util.ArrayList<>(found);
     }
 
     public static boolean isLoaded() {

@@ -951,6 +951,37 @@
        push its text, and the checkbox laid over the marker, to the right. */
     -fx-font-family: "JetBrains Mono";
 }
+/* A task's written date: it keeps its room under the chip that stands for it. */
+.md-task-date,
+.markdown-editor .md-task-date {
+    -fx-fill: transparent;
+}
+.button.task-date-chip {
+    /* Two classes: the generic .button rules (here and in thot-style.css) would win otherwise. */
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-family: "Inter";
+    -fx-font-size: 11.5px;
+    -fx-font-weight: normal;
+    -fx-min-height: 0;
+    -fx-padding: 1px 8px;
+    -fx-graphic-text-gap: 4px;
+    -fx-cursor: hand;
+}
+.task-date-chip .ui-icon {
+    -fx-background-color: -fx-text-secondary;
+}
+.button.task-date-chip:hover {
+    -fx-border-color: -fx-border-strong;
+}
+.button.task-date-chip.task-date-overdue {
+    -fx-text-fill: -fx-danger;
+    -fx-border-color: -fx-danger;
+}
 .md-math {
     -fx-font-family: "JetBrains Mono";
     -fx-fill: -fx-text-primary;

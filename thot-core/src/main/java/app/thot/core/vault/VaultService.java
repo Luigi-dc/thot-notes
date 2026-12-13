@@ -69,7 +69,7 @@ public final class VaultService implements AutoCloseable {
     private final NoteColors colors;
     private final List<VaultListener> listeners = new CopyOnWriteArrayList<>();
     /** Files Thot itself changed since the last poll: not external changes. */
-    private final Set<String> ownChanges = ConcurrentHashMap.newKeySet();
+    private final Set<String> ownChanges = java.util.Collections.newSetFromMap(new ConcurrentHashMap<>());
     private final AtomicBoolean closed = new AtomicBoolean();
     private volatile WatchService watchService;
     private volatile Thread watchThread;

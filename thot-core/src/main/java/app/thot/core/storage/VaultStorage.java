@@ -80,10 +80,15 @@ public interface VaultStorage {
     }
 
     static String normalize(String path) {
-        String p = java.text.Normalizer.normalize(path.replace('\\', '/'), java.text.Normalizer.Form.NFC);
+        String p = nfc(path.replace('\\', '/'));
         while (p.startsWith("/")) p = p.substring(1);
         while (p.endsWith("/")) p = p.substring(0, p.length() - 1);
         return p;
+    }
+
+    /** The text in Unicode NFC (Thot web replaces this with the browser's own normalize). */
+    static String nfc(String text) {
+        return java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC);
     }
 
     static String parent(String path) {

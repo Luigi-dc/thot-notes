@@ -2,7 +2,6 @@ package app.thot.core.task;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -16,6 +15,9 @@ public final class TaskDates {
 
     /** A character range of a line, end exclusive. */
     public record Span(int start, int end) {}
+
+    private static final String[] IT_MONTHS = {"gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"};
+    private static final String[] EN_MONTHS = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
     private TaskDates() {}
 
@@ -32,8 +34,10 @@ public final class TaskDates {
     /** "20 dic" or "20 dic · 9:00"; the year only when it is not today's. */
     public static String label(LocalDate due, LocalDateTime remind, LocalDate today, Locale locale) {
         LocalDate date = due != null ? due : remind.toLocalDate();
-        String pattern = locale.getLanguage().equals("en") ? "MMM d" : "d MMM";
-        String out = DateTimeFormatter.ofPattern(pattern, locale).format(date).replace(".", "");
+        // The app's two languages, written out: the same on every JVM, on Android and in Thot web.
+        String out = locale.getLanguage().equals("it")
+                ? date.getDayOfMonth() + " " + IT_MONTHS[date.getMonthValue() - 1]
+                : EN_MONTHS[date.getMonthValue() - 1] + " " + date.getDayOfMonth();
         if (date.getYear() != today.getYear()) out += " " + date.getYear();
         if (remind != null) out += " · " + remind.getHour() + String.format(":%02d", remind.getMinute());
         return out;

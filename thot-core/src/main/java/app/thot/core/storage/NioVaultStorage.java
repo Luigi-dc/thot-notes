@@ -5,7 +5,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -30,7 +29,7 @@ public final class NioVaultStorage implements VaultStorage {
             Path next = current.resolve(part);
             if (!Files.exists(next, LinkOption.NOFOLLOW_LINKS) && Files.isDirectory(current)) {
                 try (Stream<Path> children = Files.list(current)) {
-                    next = children.filter(c -> Normalizer.normalize(c.getFileName().toString(), Normalizer.Form.NFC).equals(part))
+                    next = children.filter(c -> VaultStorage.nfc(c.getFileName().toString()).equals(part))
                             .findFirst().orElse(next);
                 }
             }
@@ -134,14 +133,19 @@ public final class NioVaultStorage implements VaultStorage {
         return true;
     }
 
+    /** The file's bytes on disk (Thot web replaces this: a browser has no fsync). */
+    static void force(Path file) throws IOException {
+        try (java.nio.channels.FileChannel channel = java.nio.channels.FileChannel.open(file, java.nio.file.StandardOpenOption.WRITE)) {
+            channel.force(true);
+        }
+    }
+
     @Override
     public void replace(String source, String target) throws IOException {
         Path from = resolve(source), to = resolve(target);
         // On disk before the rename: after a power cut the file is either the old one or the
         // complete new one, never a renamed empty file (XFS, btrfs, f2fs).
-        try (java.nio.channels.FileChannel channel = java.nio.channels.FileChannel.open(from, java.nio.file.StandardOpenOption.WRITE)) {
-            channel.force(true);
-        }
+        force(from);
         try {
             Files.move(from, to, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (AtomicMoveNotSupportedException e) {

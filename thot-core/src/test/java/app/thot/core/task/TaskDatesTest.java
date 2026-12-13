@@ -58,4 +58,15 @@ class TaskDatesTest {
         assertEquals(2, spans.size());
         assertEquals(line.indexOf('⏰'), spans.get(1).start());
     }
+
+    @Test
+    void monthNamesAreTheJdksShortNames() {
+        for (int m = 1; m <= 12; m++) {
+            LocalDate d = LocalDate.of(2026, m, 7);
+            assertEquals(java.time.format.DateTimeFormatter.ofPattern("d MMM", Locale.ITALIAN).format(d).replace(".", ""),
+                    TaskDates.label(d, null, TODAY, Locale.ITALIAN));
+            assertEquals(java.time.format.DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH).format(d),
+                    TaskDates.label(d, null, TODAY, Locale.ENGLISH));
+        }
+    }
 }

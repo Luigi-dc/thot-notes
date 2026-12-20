@@ -104,12 +104,20 @@ public final class AndroidFiles {
      * @param secret whether the field it now types into is a PIN
      */
     public static void endKeyboardComposition(boolean secret) {
+        keyboardState(secret ? "secret" : "text");
+    }
+
+    /**
+     * Tells the keyboard what it types into: "text" or "secret" for a field, which Gluon's own
+     * way serves, or a {@link KeyboardMirror} snapshot of the note being written.
+     */
+    public static void keyboardState(String state) {
         if (!Platform.isMobile()) return;
         try {
             File dir = filesDir();
             dir.mkdirs();
             Path temporary = new File(dir, KEYBOARD_RESET_FILE + ".tmp").toPath();
-            Files.writeString(temporary, secret ? "secret" : "text", StandardCharsets.UTF_8);
+            Files.writeString(temporary, state, StandardCharsets.UTF_8);
             move(temporary, new File(dir, KEYBOARD_RESET_FILE).toPath());
         } catch (Exception error) {
             System.err.println("[thot-files] keyboard reset failed: " + error);

@@ -293,6 +293,8 @@ In the file the date is written like this, as other Markdown apps do:
 
 At the top of the **Notes** list there is the **Tasks** row, with how many tasks are overdue and how many are due today. Tap it to see the open tasks of every note, grouped as **Overdue**, **Today**, **Upcoming** and **No date**. Tap the box to tick it (it saves in the note), tap the text to open the note at that line. **Show done** also shows the ones already done.
 
+At the top of the page there is the **week**: under each day, a dot for each task (red when overdue) and a ring when there is a daily note. Swipe the week sideways to move to the others. Tap a day to see only **Overdue** and that day, with its **Daily note** at the top (if there is none yet, **Create the daily note** makes it). **Today**, or another tap on the same day, brings back the full list. Tap the month's name to see the whole month and pick a day from there.
+
 ### Tables
 
 A table already looks laid out and never shows the `|` symbols. To edit it:

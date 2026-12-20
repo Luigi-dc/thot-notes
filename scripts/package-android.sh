@@ -151,6 +151,8 @@ cp "$ROOT/thot-mobile/src/android/java/com/thot/android/ThotSelectionMenu.java" 
    "$GP/app/src/main/java/com/thot/android/ThotSelectionMenu.java"
 cp "$ROOT/thot-mobile/src/android/java/com/thot/android/ThotFileBridge.java" \
    "$GP/app/src/main/java/com/thot/android/ThotFileBridge.java"
+cp "$ROOT/thot-mobile/src/android/java/com/thot/android/ThotImeMirror.java" \
+   "$GP/app/src/main/java/com/thot/android/ThotImeMirror.java"
 cp "$ROOT/thot-mobile/src/android/java/com/thot/android/ThotBack.java" \
    "$GP/app/src/main/java/com/thot/android/ThotBack.java"
 cp "$ROOT/thot-mobile/src/android/java/com/thot/android/ThotSyncService.java" \
@@ -732,6 +734,185 @@ if "thotLongPressCancel" not in s:
         "                    handler.removeCallbacks(longPress);\n"
         "                }\n",
         1)
+# The note editor's keyboard sees the note's real text (ThotImeMirror, JavaFX side
+# KeyboardMirror/KeyboardLink): while the editor has the focus the connection's
+# Editable is a window of the note, every edit of the keyboard's goes to JavaFX as
+# one exact command, and Backspace, Enter and the arrows as key commands. Fields
+# keep Gluon's way. A suggestion tapped, the space bar's moves and a Backspace drag
+# then work as in other apps.
+if "thotImeMirror" not in s:
+    def must(old, new, count=1):
+        global s
+        if s.count(old) != count:
+            raise SystemExit("ERROR: input connection code not found in MainActivity: " + old[:80])
+        s = s.replace(old, new)
+    must(
+        "                public boolean setComposingText(CharSequence text, int newCursorPosition) {\n"
+        "                    // remove old text\n",
+        "                public boolean setComposingText(CharSequence text, int newCursorPosition) {\n"
+        "                    // thotImeMirror\n"
+        "                    if (com.thot.android.ThotImeMirror.applying) return super.setComposingText(text, newCursorPosition);\n"
+        "                    if (com.thot.android.ThotImeMirror.sending()) {\n"
+        "                        com.thot.android.ThotImeMirror.State before = com.thot.android.ThotImeMirror.before(getEditable());\n"
+        "                        boolean done = super.setComposingText(text, newCursorPosition);\n"
+        "                        thotSend(com.thot.android.ThotImeMirror.after(getEditable(), before, \"setComposingText '\" + text + \"' \" + newCursorPosition));\n"
+        "                        return done;\n"
+        "                    }\n"
+        "                    // remove old text\n")
+    must(
+        "                public boolean commitText(CharSequence text, int newCursorPosition) {\n"
+        "                    // remove old text\n",
+        "                public boolean commitText(CharSequence text, int newCursorPosition) {\n"
+        "                    if (com.thot.android.ThotImeMirror.applying) return super.commitText(text, newCursorPosition);\n"
+        "                    if (com.thot.android.ThotImeMirror.sending()) {\n"
+        "                        if (text != null && \"\\n\".contentEquals(text)) {\n"
+        "                            // A new line is the editor's Enter: a list goes on, a quote too.\n"
+        "                            finishComposingText();\n"
+        "                            thotSend(com.thot.android.ThotImeMirror.key(getEditable(), ENTER_DOWN_EVENT));\n"
+        "                            return true;\n"
+        "                        }\n"
+        "                        com.thot.android.ThotImeMirror.State before = com.thot.android.ThotImeMirror.before(getEditable());\n"
+        "                        boolean done = super.commitText(text, newCursorPosition);\n"
+        "                        thotSend(com.thot.android.ThotImeMirror.after(getEditable(), before, \"commitText '\" + text + \"' \" + newCursorPosition));\n"
+        "                        return done;\n"
+        "                    }\n"
+        "                    // remove old text\n")
+    must(
+        "                public boolean deleteSurroundingText(int beforeLength, int afterLength) {\n",
+        "                public boolean deleteSurroundingText(int beforeLength, int afterLength) {\n"
+        "                    if (com.thot.android.ThotImeMirror.sending()) {\n"
+        "                        com.thot.android.ThotImeMirror.State before = com.thot.android.ThotImeMirror.before(getEditable());\n"
+        "                        boolean done = super.deleteSurroundingText(beforeLength, afterLength);\n"
+        "                        thotSend(com.thot.android.ThotImeMirror.after(getEditable(), before, \"deleteSurroundingText \" + beforeLength + \" \" + afterLength));\n"
+        "                        return done;\n"
+        "                    }\n")
+    # The keyboard sees the real text: no neutral padding while the editor has it.
+    must(
+        "                    if (real != null && real.length() > 0) return real;\n",
+        "                    if (com.thot.android.ThotImeMirror.active || (real != null && real.length() > 0)) return real;\n",
+        2)
+    must(
+        "                public boolean sendKeyEvent(KeyEvent event) {\n"
+        "                    Editable content = getEditable();\n",
+        "                public boolean sendKeyEvent(KeyEvent event) {\n"
+        "                    if (com.thot.android.ThotImeMirror.sending()) {\n"
+        "                        String command = com.thot.android.ThotImeMirror.key(getEditable(), event);\n"
+        "                        if (command != null) {\n"
+        "                            thotSend(command);\n"
+        "                            return true;\n"
+        "                        }\n"
+        "                    }\n"
+        "                    Editable content = getEditable();\n")
+    must(
+        "                private void resetText(int length) {\n",
+        "                @Override\n"
+        "                public boolean setComposingRegion(int start, int end) {\n"
+        "                    if (!com.thot.android.ThotImeMirror.sending()) return super.setComposingRegion(start, end);\n"
+        "                    com.thot.android.ThotImeMirror.State before = com.thot.android.ThotImeMirror.before(getEditable());\n"
+        "                    boolean done = super.setComposingRegion(start, end);\n"
+        "                    thotSend(com.thot.android.ThotImeMirror.after(getEditable(), before, \"setComposingRegion \" + start + \" \" + end));\n"
+        "                    return done;\n"
+        "                }\n"
+        "\n"
+        "                @Override\n"
+        "                public boolean finishComposingText() {\n"
+        "                    if (!com.thot.android.ThotImeMirror.sending()) return super.finishComposingText();\n"
+        "                    com.thot.android.ThotImeMirror.State before = com.thot.android.ThotImeMirror.before(getEditable());\n"
+        "                    boolean done = super.finishComposingText();\n"
+        "                    thotSend(com.thot.android.ThotImeMirror.after(getEditable(), before, \"finishComposingText\"));\n"
+        "                    return done;\n"
+        "                }\n"
+        "\n"
+        "                @Override\n"
+        "                public boolean setSelection(int start, int end) {\n"
+        "                    if (!com.thot.android.ThotImeMirror.sending()) return super.setSelection(start, end);\n"
+        "                    com.thot.android.ThotImeMirror.State before = com.thot.android.ThotImeMirror.before(getEditable());\n"
+        "                    boolean done = super.setSelection(start, end);\n"
+        "                    thotSend(com.thot.android.ThotImeMirror.after(getEditable(), before, \"setSelection \" + start + \" \" + end));\n"
+        "                    return done;\n"
+        "                }\n"
+        "\n"
+        "                @Override\n"
+        "                public boolean deleteSurroundingTextInCodePoints(int beforeLength, int afterLength) {\n"
+        "                    if (!com.thot.android.ThotImeMirror.sending()) return super.deleteSurroundingTextInCodePoints(beforeLength, afterLength);\n"
+        "                    com.thot.android.ThotImeMirror.State before = com.thot.android.ThotImeMirror.before(getEditable());\n"
+        "                    boolean done = super.deleteSurroundingTextInCodePoints(beforeLength, afterLength);\n"
+        "                    thotSend(com.thot.android.ThotImeMirror.after(getEditable(), before, \"deleteSurroundingTextInCodePoints \" + beforeLength + \" \" + afterLength));\n"
+        "                    return done;\n"
+        "                }\n"
+        "\n"
+        "                @Override\n"
+        "                public boolean replaceText(int start, int end, CharSequence text, int newCursorPosition,\n"
+        "                        android.view.inputmethod.TextAttribute textAttribute) {\n"
+        "                    if (!com.thot.android.ThotImeMirror.sending()) return super.replaceText(start, end, text, newCursorPosition, textAttribute);\n"
+        "                    com.thot.android.ThotImeMirror.State before = com.thot.android.ThotImeMirror.before(getEditable());\n"
+        "                    boolean done = super.replaceText(start, end, text, newCursorPosition, textAttribute);\n"
+        "                    thotSend(com.thot.android.ThotImeMirror.after(getEditable(), before, \"replaceText \" + start + \" \" + end + \" '\" + text + \"'\"));\n"
+        "                    return done;\n"
+        "                }\n"
+        "\n"
+        "                /** A command to JavaFX on the key channel, then the keyboard told where the caret is now. */\n"
+        "                private void thotSend(String command) {\n"
+        "                    if (command != null && !command.isEmpty()) {\n"
+        "                        processAndroidKeyEvent(new KeyEvent(SystemClock.uptimeMillis(), command, -1, 0));\n"
+        "                    }\n"
+        "                    thotImeReport(false);\n"
+        "                }\n"
+        "\n"
+        "                private void resetText(int length) {\n")
+    # A new connection (the keyboard started again) keeps the window, and the
+    # keyboard starts with the note's caret; the note editor writes sentences.
+    must(
+        "            return thotInputConnection = new BaseInputConnection(this, true) {\n",
+        "            final Editable thotOld = thotInputConnection != null ? thotInputConnection.getEditable() : null;\n"
+        "            if (com.thot.android.ThotImeMirror.active && !thotSecretInput) {\n"
+        "                outAttrs.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE\n"
+        "                        | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;\n"
+        "                outAttrs.imeOptions |= EditorInfo.IME_FLAG_NO_ENTER_ACTION;\n"
+        "            }\n"
+        "            thotInputConnection = new BaseInputConnection(this, true) {\n")
+    must(
+        "            };\n"
+        "        }\n"
+        "\n"
+        "        @Override\n"
+        "        public boolean dispatchKeyEvent(final KeyEvent event) {\n",
+        "            };\n"
+        "            com.thot.android.ThotImeMirror.carryOver(thotOld, thotInputConnection);\n"
+        "            Editable thotNow = thotInputConnection.getEditable();\n"
+        "            if (com.thot.android.ThotImeMirror.active && thotNow != null) {\n"
+        "                outAttrs.initialSelStart = Selection.getSelectionStart(thotNow);\n"
+        "                outAttrs.initialSelEnd = Selection.getSelectionEnd(thotNow);\n"
+        "            }\n"
+        "            return thotInputConnection;\n"
+        "        }\n"
+        "\n"
+        "        @Override\n"
+        "        public boolean dispatchKeyEvent(final KeyEvent event) {\n")
+    must(
+        "    public static void thotResetInput() {\n",
+        "    public static BaseInputConnection thotConnection() {\n"
+        "        return thotInputConnection;\n"
+        "    }\n"
+        "\n"
+        "    /** Tells the keyboard the note editor's window changed: all of it, or the caret only. */\n"
+        "    public static void thotImeReport(boolean restart) {\n"
+        "        try {\n"
+        "            if (imm == null || mView == null) return;\n"
+        "            if (restart) {\n"
+        "                imm.restartInput(mView);\n"
+        "                return;\n"
+        "            }\n"
+        "            Editable content = thotInputConnection != null ? thotInputConnection.getEditable() : null;\n"
+        "            if (content == null) return;\n"
+        "            int compStart = BaseInputConnection.getComposingSpanStart(content);\n"
+        "            int compEnd = BaseInputConnection.getComposingSpanEnd(content);\n"
+        "            imm.updateSelection(mView, Selection.getSelectionStart(content), Selection.getSelectionEnd(content),\n"
+        "                    Math.min(compStart, compEnd), Math.max(compStart, compEnd));\n"
+        "        } catch (Exception ignored) {}\n"
+        "    }\n"
+        "\n"
+        "    public static void thotResetInput() {\n")
 # Thot's native code without a window, for ThotSyncService's process. The native
 # entry point only needs some MainActivity object to hold on to.
 s = s.replace(

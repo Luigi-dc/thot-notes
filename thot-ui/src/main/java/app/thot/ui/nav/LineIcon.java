@@ -66,6 +66,11 @@ public final class LineIcon {
     }
 
     /** Replaces the artwork of an icon built here, keeping its size and classes. */
+    /** Whether {@code icon} has its own outline (one without falls back to FILE_TEXT). */
+    public static boolean has(Feather icon) {
+        return PATHS.containsKey(icon.name());
+    }
+
     public static void set(Region icon, Feather replacement) {
         int size = (int) Math.max(8, Math.round(icon.getPrefWidth() > 0 ? icon.getPrefWidth() : 24));
         String data = PATHS.getOrDefault(replacement.name(), PATHS.getOrDefault("FILE_TEXT", ""));

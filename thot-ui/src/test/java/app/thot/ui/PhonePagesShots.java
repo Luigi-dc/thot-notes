@@ -77,6 +77,19 @@ class PhonePagesShots extends ApplicationTest {
             Files.createDirectories(dir);
             Files.writeString(dir.resolve(n[1] + ".md"), "# " + n[1] + "\n\n" + n[2] + "\n", StandardCharsets.UTF_8);
         }
+        // Dated tasks, for the Tasks page's shot (and the calendar's mockups).
+        java.time.LocalDate today = java.time.LocalDate.now();
+        Files.writeString(vaultDir.resolve("Lavoro").resolve("To do personale.md"), "# To do personale\n\n"
+                + "- [ ] Backup del NAS 📅 " + today.minusDays(2) + "\n"
+                + "- [ ] Rinnovo dominio 📅 " + today + " ⏰ " + today + " 18:00\n"
+                + "- [ ] Chiamare l'idraulico 📅 " + today + "\n"
+                + "- [ ] Revisione router 📅 " + today.plusDays(3) + "\n"
+                + "- [ ] Prenotare il volo per Lisbona 📅 " + today.plusDays(9) + "\n"
+                + "- [ ] Riordinare le foto\n", StandardCharsets.UTF_8);
+        // Yesterday's daily note, for the strip's ring.
+        Path daily = vaultDir.resolve(app.thot.core.vault.VaultConfig.DEFAULT_DAILY);
+        Files.createDirectories(daily);
+        Files.writeString(daily.resolve(today.minusDays(1) + ".md"), "# " + today.minusDays(1) + "\n", StandardCharsets.UTF_8);
         AppSettings settings = new AppSettings(testRoot.resolve("settings.properties"));
         settings.set("language", "it");
         settings.set("theme", System.getProperty("thot.pageShots.theme", "dark"));
@@ -141,8 +154,11 @@ class PhonePagesShots extends ApplicationTest {
 
     @Test
     void drawThePages() throws Exception {
-        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> context.notes().size() == 6);
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> context.notes().size() == 7);
         snap("1-note");
+        interact(shell::showTasks);
+        snap("1b-task");
+        interact(shell::showNotes);
         interact(shell::showFinance);
         snap("2-finanze-mese");
         interact(() -> lookup("#finance-monthly-scroll").queryAs(javafx.scene.control.ScrollPane.class).setVvalue(1));

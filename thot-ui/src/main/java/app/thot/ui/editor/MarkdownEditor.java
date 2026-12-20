@@ -164,7 +164,22 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
     private int assistReplaceEnd = -1;
     private int composingStart = -1;
     private int composingEnd = -1;
+    private KeyboardLink keyboard;
     private double savedScroll;
+
+    /** The word Android's keyboard composes, underlined as in other apps; -1 for none. */
+    private void setComposing(int start, int end) {
+        if (start < 0 || end <= start) start = end = -1;
+        if (start == composingStart && end == composingEnd) return;
+        composingStart = start;
+        composingEnd = end;
+        styleDelay.playFromStart();
+    }
+
+    /** The link to Android's keyboard, for tests. */
+    KeyboardLink keyboardLink() {
+        return keyboard;
+    }
 
     public MarkdownEditor(AppContext context, NoteSession session, AppShell shell) {
         this.context = context;
@@ -311,6 +326,14 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
             }
         });
 
+        // First of the key filters: the keyboard's commands are no typed text.
+        keyboard = new KeyboardLink(area, new KeyboardLink.Composing() {
+            @Override public int start() { return composingStart; }
+            @Override public int end() { return composingEnd; }
+            @Override public void set(int start, int end) { setComposing(start, end); }
+        }, () -> app.thot.platform.Platform.isMobile() && area.isFocused() && !disposed,
+                app.thot.ui.platform.AndroidFiles::keyboardState);
+        keyboard.install();
         area.addEventFilter(KeyEvent.KEY_PRESSED, this::keyOnSelectedRule);
         // A phone's keyboard sends typed characters: the letter lands where the caret was, as with keys.
         area.addEventFilter(KeyEvent.KEY_TYPED, event -> {
@@ -420,11 +443,10 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
             if (!focused) {
                 hideSelectionBar();
                 if (app.thot.platform.Platform.isMobile()) app.thot.ui.platform.AndroidKeyboard.hide();
-            } else if (app.thot.platform.Platform.isMobile()) {
-                // The keyboard comes with a tap (TouchTextEditing), not with the focus: opening a
-                // note to read it, or coming back to it, brings up nothing.
-                app.thot.ui.platform.AndroidKeyboard.restartInput();
             }
+            // On a phone the keyboard comes with a tap (TouchTextEditing), not with the focus:
+            // opening a note to read it, or coming back to it, brings up nothing. The keyboard
+            // link tells it the note's text when the focus comes, and lets it go when it leaves.
         });
     }
 
@@ -4022,7 +4044,8 @@ public final class MarkdownEditor extends StackPane implements NoteEditor, app.t
     /** On a phone the keyboard goes on with what it was composing unless told the text changed under it. */
     private void tellKeyboard() {
         keyboardResets++;
-        if (app.thot.platform.Platform.isMobile() && area.isFocused()) app.thot.ui.platform.AndroidFiles.endKeyboardComposition(false);
+        // The link sends the keyboard the note as it now is, at the end of this event.
+        if (keyboard != null) keyboard.schedule();
     }
 
     private String fontStyle = "";

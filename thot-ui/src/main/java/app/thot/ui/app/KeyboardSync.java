@@ -58,6 +58,13 @@ public final class KeyboardSync {
     }
 
     private void onKey(KeyEvent event) {
+        // A command of the keyboard's for the note editor, reaching anything else: never text.
+        if (event.getEventType() == KeyEvent.KEY_TYPED && !event.getCharacter().isEmpty()
+                && event.getCharacter().charAt(0) == app.thot.ui.platform.KeyboardMirror.MARKER
+                && !(event.getTarget() instanceof Node node && node.getProperties().containsKey(app.thot.ui.platform.KeyboardMirror.LINK_PROPERTY))) {
+            event.consume();
+            return;
+        }
         if (event.getCode().isArrowKey()) return;
         typing = true;
         if (event.getEventType() == KeyEvent.KEY_TYPED) composed = true;

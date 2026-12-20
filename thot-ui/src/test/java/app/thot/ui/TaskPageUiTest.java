@@ -35,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class TaskPageUiTest extends ApplicationTest {
 
     private static final String A = "- [ ] Old 📅 2026-01-01\n- [ ] Free\n- [x] Gone\n";
+    private static final java.time.LocalDate SOON = java.time.LocalDate.now().plusDays(3);
 
     private Path testRoot;
     private Path vault;
@@ -48,6 +49,7 @@ class TaskPageUiTest extends ApplicationTest {
         try (VaultService ignored = VaultService.create(vault, "Test")) {}
         Files.writeString(vault.resolve("a.md"), A);
         Files.writeString(vault.resolve("b.md"), "# B\n- [ ] Far 📅 2099-01-01\n- [ ] Ring ⏰ 2099-01-01 09:00\n");
+        Files.writeString(vault.resolve("c.md"), "# C\n- [ ] Soon 📅 " + SOON + "\n");
         AppSettings settings = new AppSettings(testRoot.resolve("settings.properties"));
         settings.set("language", "it");
         context = new AppContext(settings, new I18n("it"));
@@ -110,7 +112,17 @@ class TaskPageUiTest extends ApplicationTest {
     }
 
     private CheckBox box(String text) {
-        return from(row(text)).lookup(".check-box").queryAs(CheckBox.class);
+        Node row = row(text);
+        // The week strip takes room at the top: a row low in the list is scrolled to before a click.
+        interact(() -> {
+            javafx.scene.control.ScrollPane scroll = lookup(".task-scroll").queryAs(javafx.scene.control.ScrollPane.class);
+            Node content = scroll.getContent();
+            double free = content.getBoundsInLocal().getHeight() - scroll.getViewportBounds().getHeight();
+            double y = content.sceneToLocal(row.localToScene(0, 0)).getY();
+            if (free > 0) scroll.setVvalue(Math.max(0, Math.min(1, (y - 40) / free)));
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+        return from(row).lookup(".check-box").queryAs(CheckBox.class);
     }
 
     @Test
@@ -209,6 +221,77 @@ class TaskPageUiTest extends ApplicationTest {
         WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> Files.readString(vault.resolve("a.md")).equals(expected));
     }
 
+    private void chooseSoon() throws Exception {
+        openTasks();
+        interact(() -> lookup("#week-strip").queryAs(app.thot.ui.task.WeekStrip.class).showWeekOf(SOON));
+        clickOn("#week-day-" + SOON);
+        WaitForAsyncUtils.waitForFxEvents();
+    }
+
+    private static String dayTitle(java.time.LocalDate day) {
+        String name = day.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ITALIAN);
+        return name.substring(0, 1).toUpperCase(java.util.Locale.ITALIAN) + name.substring(1) + " " + day.getDayOfMonth();
+    }
+
+    @Test
+    void stripShowsThisWeek() throws Exception {
+        openTasks();
+        assertTrue(lookup("#week-day-" + java.time.LocalDate.now()).query().getStyleClass().contains("today"));
+        assertEquals(List.of("Scaduti", "Prossimi", "Senza data"), groupTitles());
+    }
+
+    @Test
+    void tapOnADayFilters() throws Exception {
+        chooseSoon();
+        assertEquals(List.of("Scaduti", dayTitle(SOON)), groupTitles());
+        assertEquals(List.of("Old", "Soon"), lookup(".task-text").queryAllAs(Label.class).stream().map(Label::getText).toList());
+        clickOn("#week-today");
+        WaitForAsyncUtils.waitForFxEvents();
+        assertEquals(List.of("Scaduti", "Prossimi", "Senza data"), groupTitles());
+    }
+
+    @Test
+    void dailyCardCreatesTheNote() throws Exception {
+        chooseSoon();
+        clickOn("#task-daily");
+        Path daily = vault.resolve(new app.thot.core.template.NoteTemplates(context.vault()).dailyNote(SOON));
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> Files.exists(daily));
+        settle();
+        assertEquals(AppShell.Route.EDITOR, shell.route());
+    }
+
+    @Test
+    void tickInTheDayViewStaysOnTheDay() throws Exception {
+        chooseSoon();
+        clickOn(box("Soon"));
+        WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> Files.readString(vault.resolve("c.md")).contains("[x] Soon"));
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> lookup(".task-text").queryAllAs(Label.class).stream()
+                .noneMatch(label -> "Soon".equals(label.getText())));
+        assertEquals(List.of("Scaduti", dayTitle(SOON)), groupTitles());
+    }
+
+    @Test
+    void leavingThePageDropsTheChosenDay() throws Exception {
+        chooseSoon();
+        clickOn("#task-back");
+        settle();
+        openTasks();
+        assertEquals(List.of("Scaduti", "Prossimi", "Senza data"), groupTitles());
+        assertEquals(app.thot.core.task.TaskDays.weekStart(java.time.LocalDate.now()),
+                lookup("#week-strip").queryAs(app.thot.ui.task.WeekStrip.class).weekShown());
+    }
+
+    @Test
+    void aNoteOpenedOnTheDayComesBackToTheDay() throws Exception {
+        chooseSoon();
+        clickOn(from(row("Soon")).lookup(".task-text").queryAs(Label.class));
+        settle();
+        assertEquals(AppShell.Route.EDITOR, shell.route());
+        interact(shell::goBack);
+        settle();
+        assertEquals(List.of("Scaduti", dayTitle(SOON)), groupTitles());
+    }
+
     @Test
     void hiddenPageIsNotRebuilt() throws Exception {
         openTasks();
@@ -239,7 +322,7 @@ class TaskPageUiTest extends ApplicationTest {
         Files.createDirectories(vault.resolve("Lavoro"));
         Files.writeString(vault.resolve("Lavoro/d.md"), "- [ ] Desk\n");
         interact(context::refreshAsync);
-        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> context.notes().size() == 3);
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> context.notes().size() == 4);
         openTasks();
         assertFalse(from(row("Desk")).lookup(".note-dot").queryAll().isEmpty());
         // As in Notes, a note in the vault's root has no dot.

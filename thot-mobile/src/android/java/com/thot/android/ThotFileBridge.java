@@ -61,10 +61,33 @@ public final class ThotFileBridge {
             return true;
         }
         if (KEYBOARD_RESET_FILE.equals(path)) {
+            // Taken by a rename, so that a newer state written meanwhile is never deleted unread.
             File request = new File(activity.getFilesDir(), KEYBOARD_RESET_FILE);
-            String kind = read(request);
-            request.delete();
-            com.gluonhq.helloandroid.MainActivity.thotSecretInput = kind != null && "secret".equals(kind.trim());
+            File taken = new File(activity.getFilesDir(), KEYBOARD_RESET_FILE + ".taken");
+            if (!request.renameTo(taken)) return true;
+            final String state = read(taken);
+            taken.delete();
+            if (state != null && state.startsWith("editor\n")) {
+                // The note editor: the keyboard's window becomes the note's text around the caret.
+                activity.runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        com.gluonhq.helloandroid.MainActivity.thotSecretInput = false;
+                        boolean wasActive = ThotImeMirror.active;
+                        Boolean changed = ThotImeMirror.applySnapshot(state,
+                                com.gluonhq.helloandroid.MainActivity.thotConnection());
+                        if (changed != null) {
+                            // Coming from a field the keyboard starts again: multi-line, sentences.
+                            com.gluonhq.helloandroid.MainActivity.thotImeReport(changed || !wasActive);
+                        }
+                    }
+                });
+                return true;
+            }
+            // A field: Gluon's own way, after any snapshot still on its way to the UI thread.
+            activity.runOnUiThread(new Runnable() {
+                @Override public void run() { ThotImeMirror.active = false; }
+            });
+            com.gluonhq.helloandroid.MainActivity.thotSecretInput = state != null && "secret".equals(state.trim());
             com.gluonhq.helloandroid.MainActivity.thotResetInput();
             return true;
         }

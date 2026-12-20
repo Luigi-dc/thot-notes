@@ -293,6 +293,8 @@ Nel file la data è scritta così, come fanno altre app per Markdown:
 
 In cima all'elenco delle **Note** c'è la riga **Task**, con quante attività sono scadute e quante scadono oggi. Toccala per vedere le attività aperte di tutte le note, divise in **Scaduti**, **Oggi**, **Prossimi** e **Senza data**. Tocca la casella per spuntarla (si salva nella nota), tocca il testo per aprire la nota su quella riga. **Mostra fatti** fa vedere anche quelle già fatte.
 
+In cima alla pagina c'è la **settimana**: sotto ogni giorno, un puntino per ogni attività (rosso se è scaduta) e un cerchietto se c'è la nota del giorno. Scorri la settimana di lato per passare alle altre. Tocca un giorno per vedere solo gli **Scaduti** e quel giorno, con la sua **Nota del giorno** in cima (se non c'è ancora, **Crea la nota del giorno** la crea). **Oggi**, o un altro tocco sullo stesso giorno, riporta all'elenco completo. Tocca il nome del mese per vedere il mese intero e scegliere un giorno da lì.
+
 ### Tabelle
 
 Una tabella si vede già impaginata e non mostra mai i simboli `|`. Per modificarla:

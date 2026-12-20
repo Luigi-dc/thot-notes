@@ -88,7 +88,7 @@ public final class TaskIndex {
     }
 
     /** The due date, or the day of the reminder when there is no due date. */
-    private static LocalDate date(Row row) {
+    static LocalDate date(Row row) {
         return row.due() != null ? row.due() : row.remind() == null ? null : row.remind().toLocalDate();
     }
 

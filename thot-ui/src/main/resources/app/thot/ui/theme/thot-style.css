@@ -1267,4 +1267,37 @@
 .task-scroll, .task-scroll > .viewport { -fx-background-color: transparent; }
 .task-group-title { -fx-padding: 14px 0 2px 0; }
 .task-row { -fx-padding: 8px 0; -fx-cursor: hand; }
+
+/* The Task page's week strip and month sheet (calendar). */
+.week-strip { -fx-padding: 0 18px 8px 18px; }
+.week-month { -fx-font-family: "Inter"; -fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: -fx-text-primary; -fx-cursor: hand; }
+.week-day {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle;
+    -fx-background-radius: 14px;
+    -fx-border-radius: 14px;
+    -fx-padding: 7px 0 6px 0;
+    -fx-cursor: hand;
+}
+/* No hover look: on a phone it stays on the day the finger lifted from, and reads as chosen. */
+.week-day-name { -fx-font-family: "Inter"; -fx-font-weight: bold; -fx-font-size: 11px; -fx-text-fill: -fx-text-secondary; }
+.week-day-number { -fx-font-family: "Inter"; -fx-font-weight: bold; -fx-font-size: 17px; -fx-text-fill: -fx-text-primary; }
+.week-day.today .week-day-number { -fx-underline: true; }
+.week-day.lit { -fx-background-color: -fx-accent; -fx-border-color: -fx-accent; }
+.week-day.lit .week-day-name, .week-day.lit .week-day-number { -fx-text-fill: -fx-accent-contrast; -fx-underline: false; }
+.week-day.lit .day-mark { -fx-background-color: -fx-accent-contrast; }
+.week-day.lit .day-mark.daily { -fx-background-color: transparent; -fx-border-color: -fx-accent-contrast; }
+.month-day.out .week-day-number { -fx-text-fill: -fx-text-disabled; }
+.day-mark { -fx-min-width: 5px; -fx-min-height: 5px; -fx-max-width: 5px; -fx-max-height: 5px; -fx-background-radius: 3px; -fx-background-color: -fx-text-secondary; }
+.day-mark.late { -fx-background-color: -fx-danger; }
+.day-mark.daily { -fx-background-color: transparent; -fx-border-color: -fx-text-secondary; -fx-border-width: 1px; -fx-border-radius: 3px; }
+.daily-card {
+    -fx-background-color: -fx-bg-surface;
+    -fx-border-color: -fx-border-subtle;
+    -fx-background-radius: 14px;
+    -fx-border-radius: 14px;
+    -fx-padding: 11px 13px;
+    -fx-cursor: hand;
+}
+.daily-card-title { -fx-font-family: "Inter"; -fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: -fx-text-primary; }
 .task-text { -fx-text-fill: -fx-text-primary; }

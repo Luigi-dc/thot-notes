@@ -36,12 +36,17 @@ public final class TaskScreen implements Screen {
     private final BorderPane root = new BorderPane();
     private final VBox list = new VBox(6);
     private final ToggleButton showDone = new ToggleButton();
+    /** The days' marks over the rows the page was last built from. */
+    private List<TaskIndex.Row> rows = List.of();
+    private final app.thot.ui.task.WeekStrip strip;
     private final Map<java.nio.file.Path, NoteMeta> notesByPath = new java.util.HashMap<>();
     private Map<String, Integer> folderColors = Map.of();
     /** Toggles run one at a time: two quick taps in one note must not both write from the same old text. */
     private static final Object WRITE_LOCK = new Object();
     private boolean shown;
     private boolean stale;
+    /** The day the page was last built on: after midnight it is built again, to light the new today. */
+    private LocalDate builtOn;
     private final ListChangeListener<NoteMeta> notesListener = change -> {
         // Rebuilt only while on screen; otherwise once, when shown again (every autosave changes notes()).
         if (shown) rebuild();
@@ -66,7 +71,16 @@ public final class TaskScreen implements Screen {
         HBox header = new HBox(10, back, title, spacer, showDone);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(18, 18, 8, 18));
-        root.setTop(header);
+        strip = new app.thot.ui.task.WeekStrip(context.i18n(), this::marksOf, this::hasDaily, LocalDate::now);
+        strip.chosenProperty().addListener((observable, oldDay, day) -> rebuild());
+        strip.setOnMonth(() -> app.thot.ui.task.MonthSheet.show(shell.overlays(), context.i18n(),
+                java.time.YearMonth.from(strip.chosenProperty().get() != null ? strip.chosenProperty().get()
+                        : strip.weekShown().plusDays(3)),
+                this::marksOf, this::hasDaily, LocalDate.now(), day -> {
+                    strip.showWeekOf(day);
+                    strip.chosenProperty().set(day);
+                }));
+        root.setTop(new VBox(header, strip));
 
         list.setPadding(new Insets(0, 18, 120, 18));
         ScrollPane scroll = new ScrollPane(list);
@@ -87,12 +101,20 @@ public final class TaskScreen implements Screen {
 
     private void rebuild() {
         stale = false;
+        builtOn = LocalDate.now();
         list.getChildren().clear();
         folderColors = app.thot.ui.theme.FolderColors.assign(context.notes());
         notesByPath.clear();
         for (NoteMeta note : context.notes()) notesByPath.put(note.path(), note);
+        rows = allRows(context);
+        strip.refresh();
+        LocalDate day = strip.chosenProperty().get();
+        if (day != null) {
+            buildDay(day);
+            return;
+        }
         Map<TaskIndex.Group, List<TaskIndex.Row>> groups =
-                TaskIndex.group(allRows(context), LocalDate.now(), showDone.isSelected());
+                TaskIndex.group(rows, LocalDate.now(), showDone.isSelected());
         if (groups.isEmpty()) {
             Label empty = new Label(context.i18n().t("tasks.empty"));
             empty.getStyleClass().add("empty-title");
@@ -114,6 +136,64 @@ public final class TaskScreen implements Screen {
             list.getChildren().add(heading);
             for (TaskIndex.Row row : rows) list.getChildren().add(rowNode(row));
         });
+    }
+
+    /** A chosen day: Scaduti, then the day with its daily note and its tasks. */
+    private void buildDay(LocalDate day) {
+        app.thot.core.task.TaskDays.DayView view =
+                app.thot.core.task.TaskDays.dayView(rows, day, LocalDate.now(), showDone.isSelected());
+        if (!view.overdue().isEmpty()) {
+            list.getChildren().add(heading(context.i18n().t("tasks.overdue")));
+            for (TaskIndex.Row row : view.overdue()) list.getChildren().add(rowNode(row));
+        }
+        java.util.Locale locale = context.i18n().locale();
+        String name = day.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, locale);
+        list.getChildren().add(heading(name.substring(0, 1).toUpperCase(locale) + name.substring(1) + " " + day.getDayOfMonth()));
+        list.getChildren().add(dailyCard(day));
+        for (TaskIndex.Row row : view.day()) list.getChildren().add(rowNode(row));
+    }
+
+    private static Label heading(String text) {
+        Label heading = new Label(text);
+        heading.getStyleClass().addAll("section-title", "task-group-title");
+        return heading;
+    }
+
+    /** The day's daily note: opened when it exists, made when it does not. */
+    private Node dailyCard(LocalDate day) {
+        boolean exists = hasDaily(day);
+        Label title = new Label(exists ? context.i18n().t("tasks.dailyNote") : context.i18n().t("tasks.createDaily"));
+        title.getStyleClass().add("daily-card-title");
+        VBox words = new VBox(2, title);
+        if (exists) {
+            Label date = new Label(day.toString());
+            date.getStyleClass().add("caption");
+            words.getChildren().add(date);
+        }
+        HBox card = new HBox(12, Ui.icon(exists ? Feather.FILE_TEXT : Feather.FILE_PLUS, 16), words);
+        card.setAlignment(Pos.CENTER_LEFT);
+        card.setId("task-daily");
+        card.getStyleClass().add("daily-card");
+        card.setOnMouseClicked(event -> {
+            if (exists) shell.openNote(dailyPath(day), null);
+            else shell.openDaily(day);
+        });
+        VBox.setMargin(card, new Insets(4, 0, 4, 0));
+        return card;
+    }
+
+    private java.nio.file.Path dailyPath(LocalDate day) {
+        return context.vault() == null ? null : new app.thot.core.template.NoteTemplates(context.vault()).dailyNote(day);
+    }
+
+    private boolean hasDaily(LocalDate day) {
+        java.nio.file.Path path = dailyPath(day);
+        return path != null && notesByPath.containsKey(path);
+    }
+
+    /** A day's marks, computed over the rows the page was last built from. */
+    private app.thot.core.task.TaskDays.DayMarks marksOf(LocalDate day) {
+        return app.thot.core.task.TaskDays.marks(rows, day, day, LocalDate.now(), showDone.isSelected()).get(day);
     }
 
     private Node rowNode(TaskIndex.Row row) {
@@ -176,10 +256,16 @@ public final class TaskScreen implements Screen {
     @Override
     public String title() { return context.i18n().t("tasks.title"); }
 
+    /** Back to the full list and this week: a visit that does not come back from a note opens this way. */
+    public void resetDay() {
+        strip.chosenProperty().set(null);
+        strip.showWeekOf(LocalDate.now());
+    }
+
     @Override
     public void onShown() {
         shown = true;
-        if (stale) rebuild();
+        if (stale || !LocalDate.now().equals(builtOn)) rebuild();
     }
 
     @Override

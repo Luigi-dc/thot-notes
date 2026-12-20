@@ -1,7 +1,6 @@
 package app.thot.ui.editor;
 
 import app.thot.ui.app.TouchScroll;
-import app.thot.ui.platform.AndroidFiles;
 import app.thot.ui.platform.AndroidKeyboard;
 import app.thot.ui.platform.AndroidSelectionMenu;
 import javafx.animation.Animation;
@@ -167,7 +166,7 @@ final class TouchTextEditing {
         area.moveTo(drawn != null ? drawn : hit(event.getX(), event.getY()));
         hideHandles();
         // The keyboard goes on with the word it was composing unless told the caret moved.
-        AndroidFiles.endKeyboardComposition(false);
+        KeyboardLink.endComposition(area);
         AndroidKeyboard.show();
         followCaret();
     }
@@ -218,7 +217,7 @@ final class TouchTextEditing {
         anchorEnd = end;
         if (end > start) area.selectRange(start, end);
         else area.moveTo(at);
-        AndroidFiles.endKeyboardComposition(false);
+        KeyboardLink.endComposition(area);
         AndroidKeyboard.show();
     }
 
@@ -254,7 +253,7 @@ final class TouchTextEditing {
             int at = hit(point.getX(), point.getY());
             int otherEnd = start ? area.getSelection().getEnd() : area.getSelection().getStart();
             area.selectRange(Math.min(at, otherEnd), Math.max(at, otherEnd));
-            AndroidFiles.endKeyboardComposition(false);
+            KeyboardLink.endComposition(area);
         });
         handle.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> {
             event.consume();

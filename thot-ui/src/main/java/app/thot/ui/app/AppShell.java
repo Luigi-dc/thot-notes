@@ -589,6 +589,8 @@ public final class AppShell extends StackPane {
             return;
         }
         Screen screen = screens.computeIfAbsent(Route.TASKS, route -> new app.thot.ui.screens.TaskScreen(context, this));
+        // Coming back from a note opened on a chosen day keeps that day; any other visit opens on the full list.
+        if (route() != Route.EDITOR && route() != Route.TASKS && screen instanceof app.thot.ui.screens.TaskScreen tasks) tasks.resetDay();
         activate(Route.TASKS, screen);
     }
 
@@ -1088,6 +1090,11 @@ public final class AppShell extends StackPane {
     }
 
     public void openToday() {
+        openDaily(java.time.LocalDate.now());
+    }
+
+    /** Opens the daily note of {@code date}, made from its template when it does not exist yet. */
+    public void openDaily(java.time.LocalDate date) {
         if (context.isLocked()) return;
         if (!context.hasVault()) {
             showWelcome();
@@ -1096,7 +1103,7 @@ public final class AppShell extends StackPane {
         context.io().submit(() -> {
             try {
                 NoteTemplates templates = new NoteTemplates(context.vault());
-                Path created = templates.openOrCreateDaily(java.time.LocalDate.now(), context.i18n().language());
+                Path created = templates.openOrCreateDaily(date, context.i18n().language());
                 Platform.runLater(() -> {
                     context.refreshAsync();
                     openNote(created, null);

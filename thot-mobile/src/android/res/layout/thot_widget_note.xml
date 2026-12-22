@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/thot_widget_bg">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingStart="16dp" android:paddingEnd="10dp" android:paddingTop="10dp" android:paddingBottom="8dp">
+        <TextView android:id="@+id/thot_widget_title" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end"
+            android:textColor="@color/thot_widget_text" android:textSize="15sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/thot_widget_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="8dp" android:layout_marginEnd="8dp"
+            android:textColor="@color/thot_widget_text3" android:textSize="12sp"/>
+        <ImageView android:id="@+id/thot_widget_prev" android:layout_width="34dp" android:layout_height="34dp"
+            android:background="@drawable/thot_widget_button" android:scaleType="center"
+            android:src="@drawable/thot_ic_chevron_left" android:contentDescription="@string/thot_widget_previous"/>
+        <ImageView android:id="@+id/thot_widget_next" android:layout_width="34dp" android:layout_height="34dp"
+            android:layout_marginStart="6dp" android:background="@drawable/thot_widget_button" android:scaleType="center"
+            android:src="@drawable/thot_ic_chevron_right" android:contentDescription="@string/thot_widget_next"/>
+    </LinearLayout>
+
+    <!-- An ImageView: a widget may not hold a plain View. -->
+    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/thot_widget_line"
+        android:importantForAccessibility="no"/>
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <ListView android:id="@+id/thot_widget_list" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:divider="@null" android:dividerHeight="0dp" android:paddingStart="12dp" android:paddingEnd="12dp"
+            android:paddingTop="6dp" android:clipToPadding="false" android:scrollbars="none"/>
+        <TextView android:id="@+id/thot_widget_list_empty" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:gravity="center" android:text="—" android:textColor="@color/thot_widget_text3" android:textSize="14sp"/>
+    </FrameLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="6dp" android:paddingBottom="10dp">
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:text="@string/thot_widget_bookmarks" android:textColor="@color/thot_widget_text3" android:textSize="12sp"/>
+        <TextView android:id="@+id/thot_widget_open" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/thot_widget_open" android:textColor="@color/thot_widget_text2" android:textSize="12sp"
+            android:textStyle="bold" android:paddingTop="4dp" android:paddingBottom="4dp"/>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thot_widget_note_label">Nota di Thot</string>
+    <string name="thot_widget_note_description">Una nota con il segnalibro, da leggere e spuntare</string>
+    <string name="thot_widget_actions_label">Azioni di Thot</string>
+    <string name="thot_widget_actions_description">Nuova nota, oggi, cerca, task</string>
+    <string name="thot_widget_empty_title">Nessuna nota con il segnalibro</string>
+    <string name="thot_widget_empty_body">In Thot tocca ⋯ in una nota e scegli «Aggiungi ai segnalibri»: comparirà qui.</string>
+    <string name="thot_widget_no_vault">Apri Thot per scegliere un vault</string>
+    <string name="thot_widget_missing">Nota non trovata — apri Thot</string>
+    <string name="thot_widget_bookmarks">Segnalibri</string>
+    <string name="thot_widget_open">Apri in Thot ›</string>
+    <string name="thot_widget_placeholder">si vede in Thot</string>
+    <string name="thot_widget_kind_table">Tabella</string>
+    <string name="thot_widget_kind_code">Codice</string>
+    <string name="thot_widget_kind_image">Immagine</string>
+    <string name="thot_widget_kind_math">Formula</string>
+    <string name="thot_widget_kind_callout">Riquadro</string>
+    <string name="thot_widget_previous">Nota precedente</string>
+    <string name="thot_widget_next">Nota successiva</string>
+    <string name="thot_widget_action_new">Nuova nota</string>
+    <string name="thot_widget_action_today">Oggi</string>
+    <string name="thot_widget_action_search">Cerca</string>
+    <string name="thot_widget_action_tasks">Task</string>
+</resources>

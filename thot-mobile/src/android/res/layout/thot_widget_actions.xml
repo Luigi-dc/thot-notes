@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingTop="8dp" android:paddingBottom="8dp"
+    android:background="@drawable/thot_widget_bg">
+        <LinearLayout android:id="@+id/thot_widget_action_new" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal"
+            android:paddingTop="2dp" android:paddingBottom="2dp">
+            <ImageView android:layout_width="46dp" android:layout_height="46dp" android:scaleType="center"
+                android:background="@drawable/thot_widget_action_main_bg" android:src="@drawable/thot_ic_plus"
+                android:importantForAccessibility="no"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp"
+                android:text="@string/thot_widget_action_new" android:textColor="@color/thot_widget_text2"
+                android:textSize="11sp" android:maxLines="1"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/thot_widget_action_today" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal"
+            android:paddingTop="2dp" android:paddingBottom="2dp">
+            <ImageView android:layout_width="46dp" android:layout_height="46dp" android:scaleType="center"
+                android:background="@drawable/thot_widget_action_bg" android:src="@drawable/thot_ic_calendar"
+                android:importantForAccessibility="no"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp"
+                android:text="@string/thot_widget_action_today" android:textColor="@color/thot_widget_text2"
+                android:textSize="11sp" android:maxLines="1"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/thot_widget_action_search" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal"
+            android:paddingTop="2dp" android:paddingBottom="2dp">
+            <ImageView android:layout_width="46dp" android:layout_height="46dp" android:scaleType="center"
+                android:background="@drawable/thot_widget_action_bg" android:src="@drawable/thot_ic_search"
+                android:importantForAccessibility="no"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp"
+                android:text="@string/thot_widget_action_search" android:textColor="@color/thot_widget_text2"
+                android:textSize="11sp" android:maxLines="1"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/thot_widget_action_tasks" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal"
+            android:paddingTop="2dp" android:paddingBottom="2dp">
+            <ImageView android:layout_width="46dp" android:layout_height="46dp" android:scaleType="center"
+                android:background="@drawable/thot_widget_action_bg" android:src="@drawable/thot_ic_check"
+                android:importantForAccessibility="no"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp"
+                android:text="@string/thot_widget_action_tasks" android:textColor="@color/thot_widget_text2"
+                android:textSize="11sp" android:maxLines="1"/>
+        </LinearLayout>
+</LinearLayout>

@@ -130,14 +130,14 @@ GP="$ROOT/thot-mobile/target/gluonfx/aarch64-android/gvm/android_project"
 # the source manifest, but keep the generated project pinned as well.
 sed -i 's/app\.thot\.notes/thot.notes/g' "$GP/app/src/main/AndroidManifest.xml"
 sed -i 's/app\.thot\.notes/thot.notes/g' "$GP/app/build.gradle"
-sed -i "s/android:versionCode='[0-9]*'/android:versionCode='8'/" "$GP/app/src/main/AndroidManifest.xml"
-sed -i "s/android:versionName='[^']*'/android:versionName='2.4.0'/" "$GP/app/src/main/AndroidManifest.xml"
+sed -i "s/android:versionCode='[0-9]*'/android:versionCode='9'/" "$GP/app/src/main/AndroidManifest.xml"
+sed -i "s/android:versionName='[^']*'/android:versionName='2.5.0'/" "$GP/app/src/main/AndroidManifest.xml"
 grep -q "package='thot.notes'" "$GP/app/src/main/AndroidManifest.xml" || {
   echo "ERROR: generated Android package is not thot.notes" >&2
   exit 1
 }
-grep -q "android:versionCode='8'" "$GP/app/src/main/AndroidManifest.xml" || {
-  echo "ERROR: generated Android versionCode is not 8" >&2
+grep -q "android:versionCode='9'" "$GP/app/src/main/AndroidManifest.xml" || {
+  echo "ERROR: generated Android versionCode is not 9" >&2
   exit 1
 }
 mkdir -p "$GP/app/src/main/java/com/thot/android"
@@ -165,6 +165,14 @@ cp "$ROOT/thot-mobile/src/android/java/com/thot/android/ThotShare.java" \
    "$GP/app/src/main/java/com/thot/android/ThotShare.java"
 cp "$ROOT/thot-mobile/src/android/java/com/thot/android/ThotSaf.java" \
    "$GP/app/src/main/java/com/thot/android/ThotSaf.java"
+# The home widgets, and the one core class they share with the app (Java 8 source).
+for widget in ThotWidgetStore ThotNoteWidget ThotNoteWidgetService ThotWidgetAction ThotActionsWidget; do
+  cp "$ROOT/thot-mobile/src/android/java/com/thot/android/$widget.java" \
+     "$GP/app/src/main/java/com/thot/android/$widget.java"
+done
+mkdir -p "$GP/app/src/main/java/app/thot/core/widget"
+cp "$ROOT/thot-core/src/main/java/app/thot/core/widget/WidgetNote.java" \
+   "$GP/app/src/main/java/app/thot/core/widget/WidgetNote.java"
 python3 - "$GP" <<'PY'
 from pathlib import Path
 import sys

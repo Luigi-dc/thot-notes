@@ -176,6 +176,7 @@ public final class AppShell extends StackPane {
             // MobileLauncher names the phone's files dir; tests build mobile shells without it.
             String filesDir = System.getProperty("thot.files.dir");
             if (filesDir != null) keepReminderFile(Path.of(filesDir, "thot_reminders.txt"));
+            if (filesDir != null) app.thot.ui.platform.AndroidWidget.install(context, Path.of(filesDir));
         }
 
         widthProperty().addListener((observable, oldWidth, newWidth) -> {

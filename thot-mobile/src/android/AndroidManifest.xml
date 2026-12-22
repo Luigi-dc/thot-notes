@@ -91,6 +91,26 @@
         <!-- A reminder's alarm (ThotSyncService.Reminders): posts its notification. -->
         <receiver android:name='com.thot.android.ThotSyncService$ReminderReceiver'
                   android:exported='false'/>
+        <!-- The home widgets (com.thot.android.ThotWidgetStore): a bookmarked note, and four actions. -->
+        <receiver android:name='com.thot.android.ThotNoteWidget' android:exported='false'
+                  android:label='@string/thot_widget_note_label'>
+            <intent-filter>
+                <action android:name='android.appwidget.action.APPWIDGET_UPDATE'/>
+            </intent-filter>
+            <meta-data android:name='android.appwidget.provider' android:resource='@xml/thot_widget_note_info'/>
+        </receiver>
+        <receiver android:name='com.thot.android.ThotActionsWidget' android:exported='false'
+                  android:label='@string/thot_widget_actions_label'>
+            <intent-filter>
+                <action android:name='android.appwidget.action.APPWIDGET_UPDATE'/>
+            </intent-filter>
+            <meta-data android:name='android.appwidget.provider' android:resource='@xml/thot_widget_actions_info'/>
+        </receiver>
+        <service android:name='com.thot.android.ThotNoteWidgetService' android:exported='false'
+                 android:permission='android.permission.BIND_REMOTEVIEWS'/>
+        <activity android:name='com.thot.android.ThotWidgetAction' android:exported='false'
+                  android:theme='@android:style/Theme.NoDisplay' android:excludeFromRecents='true'
+                  android:noHistory='true' android:taskAffinity=''/>
         <activity android:name='com.gluonhq.helloandroid.PermissionRequestActivity'
                   android:exported="true"/>
     </application>

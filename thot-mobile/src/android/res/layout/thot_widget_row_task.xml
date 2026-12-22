@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+    android:gravity="center_vertical" android:minHeight="40dp">
+    <!-- 40 dp of touch for a 20 dp box. -->
+    <ImageView android:id="@+id/thot_widget_row_box" android:layout_width="40dp" android:layout_height="40dp"
+        android:scaleType="center" android:src="@drawable/thot_widget_box"/>
+    <TextView android:id="@+id/thot_widget_row_text" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="wrap_content" android:paddingTop="4dp" android:paddingBottom="4dp"
+        android:lineSpacingMultiplier="1.15" android:textColor="@color/thot_widget_text" android:textSize="14sp"/>
+    <TextView android:id="@+id/thot_widget_row_due" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginStart="6dp" android:layout_marginEnd="4dp" android:visibility="gone"
+        android:textColor="@color/thot_widget_text3" android:textSize="12sp"/>
+</LinearLayout>

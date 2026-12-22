@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thot_widget_note_label">Thot note</string>
+    <string name="thot_widget_note_description">A bookmarked note, to read and tick</string>
+    <string name="thot_widget_actions_label">Thot actions</string>
+    <string name="thot_widget_actions_description">New note, today, search, tasks</string>
+    <string name="thot_widget_empty_title">No bookmarked notes</string>
+    <string name="thot_widget_empty_body">In Thot, tap ⋯ on a note and choose “Add to bookmarks”: it will show up here.</string>
+    <string name="thot_widget_no_vault">Open Thot to choose a vault</string>
+    <string name="thot_widget_missing">Note not found — open Thot</string>
+    <string name="thot_widget_bookmarks">Bookmarks</string>
+    <string name="thot_widget_open">Open in Thot ›</string>
+    <string name="thot_widget_placeholder">open in Thot to see it</string>
+    <string name="thot_widget_kind_table">Table</string>
+    <string name="thot_widget_kind_code">Code</string>
+    <string name="thot_widget_kind_image">Image</string>
+    <string name="thot_widget_kind_math">Formula</string>
+    <string name="thot_widget_kind_callout">Callout</string>
+    <string name="thot_widget_previous">Previous note</string>
+    <string name="thot_widget_next">Next note</string>
+    <string name="thot_widget_action_new">New note</string>
+    <string name="thot_widget_action_today">Today</string>
+    <string name="thot_widget_action_search">Search</string>
+    <string name="thot_widget_action_tasks">Tasks</string>
+</resources>

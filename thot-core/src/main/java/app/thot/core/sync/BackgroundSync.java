@@ -56,6 +56,13 @@ public final class BackgroundSync {
             @Override
             public void syncFinished(SyncSession.Result result) {
                 if (root == null || result.changedNothing()) return;
+                // The home widgets read the notes' files: ask them to draw again.
+                try {
+                    AtomicFileWriter.writeAtomically(radioState.resolveSibling("thot_widget_refresh"),
+                            Long.toString(System.currentTimeMillis()));
+                } catch (IOException e) {
+                    System.err.println("[sync] widget refresh: " + e.getMessage());
+                }
                 ReminderFile.write(radioState.resolveSibling("thot_reminders.txt"),
                         ReminderFile.reminders(ReminderFile.scan(root), ZoneId.systemDefault(), Instant.now()));
             }

@@ -212,6 +212,8 @@ public final class AppContext implements AutoCloseable {
     /**
      * Finance content is allowed only while the section is visible and the app
      * is unlocked. Every preview, widget and screen must use this gate.
+     * (The Android note widget shows notes, never finance, even with a PIN: the
+     * user chose so; see AndroidWidget.)
      */
     public boolean canShowFinance() {
         return financeVisible.get() && !locked.get();

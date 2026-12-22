@@ -64,8 +64,15 @@ public class ThotApp extends Application {
         app.thot.ui.platform.AndroidVisibility.install(scene);
         app.thot.ui.platform.AndroidPowerSave.install();
         app.thot.ui.platform.AndroidShare.install(shell::canReceiveShare, shell::receiveShare);
-        app.thot.ui.platform.AndroidOpenNote.install(() -> context.hasVault() && !context.isLocked(),
-                path -> shell.openNote(path, null));
+        app.thot.ui.platform.AndroidOpenNote.install(() -> context.hasVault() && !context.isLocked(), target -> {
+            switch (target) {
+                case "thot:new" -> shell.newNote();
+                case "thot:daily" -> shell.openToday();
+                case "thot:search" -> shell.showSearch("");
+                case "thot:tasks" -> shell.showTasks();
+                default -> shell.openNote(Path.of(target), null);
+            }
+        });
         ThemeManager.apply(scene, settings);
         // No text shaper on Android: draw emoji sequences through the fonts'
         // Private Use glyphs. Desktop JavaFX shapes them itself.

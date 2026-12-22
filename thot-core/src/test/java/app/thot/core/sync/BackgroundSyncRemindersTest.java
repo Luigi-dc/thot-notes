@@ -36,4 +36,16 @@ class BackgroundSyncRemindersTest {
         String content = Files.readString(reminders);
         assertTrue(content.matches("2099-01-01T09:00\t\\d+\tb.md\tChiama\n"), content);
     }
+
+    @Test
+    void aChangingSyncPokesTheWidgets() throws Exception {
+        Path vault = Files.createDirectories(dir.resolve("Vault"));
+        Path radio = Files.createDirectories(dir.resolve("files")).resolve("thot_radio_state");
+        Path poke = dir.resolve("files/thot_widget_refresh");
+        SyncService.Listener listener = BackgroundSync.listener(new NioVaultStorage(vault), radio);
+        listener.syncFinished(result(0));
+        assertFalse(Files.exists(poke), "a sync that changed nothing leaves the widgets alone");
+        listener.syncFinished(result(1));
+        assertTrue(Files.exists(poke));
+    }
 }

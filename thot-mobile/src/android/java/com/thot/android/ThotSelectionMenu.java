@@ -91,7 +91,8 @@ public final class ThotSelectionMenu {
                     // file bridge, not just the selection menu.
                     if (!ThotFileBridge.handle(target, path) && !ThotBack.handle(target, path)
                             && !ThotSyncService.handle(target, path)
-                            && !ThotSyncService.Reminders.handle(target, path)) {
+                            && !ThotSyncService.Reminders.handle(target, path)
+                            && !ThotWidgetStore.handle(target, path)) {
                         ThotFilePicker.handle(target, path);
                     }
                 }

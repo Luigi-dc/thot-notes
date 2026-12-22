@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="thot_widget_app">#15110F</color>
+    <color name="thot_widget_surface">#1C1715</color>
+    <color name="thot_widget_text">#ECE3D3</color>
+    <color name="thot_widget_text2">#B3A794</color>
+    <color name="thot_widget_text3">#6B6154</color>
+    <color name="thot_widget_accent">#E3CFA6</color>
+    <color name="thot_widget_on_accent">#15110F</color>
+    <color name="thot_widget_danger">#C98468</color>
+    <color name="thot_widget_line">#1AECE3D3</color>
+</resources>

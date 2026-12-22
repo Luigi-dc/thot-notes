@@ -84,8 +84,19 @@ class AndroidOpenNoteTest extends ApplicationTest {
         Path file = testRoot.resolve("files/thot_open_note.txt");
         Files.writeString(file, "b.md");
         interact(() -> AndroidOpenNote.take(() -> context.hasVault() && !context.isLocked(),
-                path -> shell.openNote(path, null)));
+                target -> shell.openNote(Path.of(target), null)));
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> Path.of("b.md").equals(shell.openNotePath()));
         assertFalse(Files.exists(file));
+    }
+
+    @Test
+    void specialTargetsArePassedThrough() throws Exception {
+        Path file = testRoot.resolve("files/thot_open_note.txt");
+        java.util.List<String> got = new java.util.ArrayList<>();
+        for (String target : java.util.List.of("thot:daily", "Cose/a.md", "  ")) {
+            Files.writeString(file, target);
+            interact(() -> AndroidOpenNote.take(() -> true, got::add));
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("thot:daily", "Cose/a.md"), got);
     }
 }

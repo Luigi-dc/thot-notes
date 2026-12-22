@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thot's sabbia (light) colours for the home widgets; values-night holds granito (dark). -->
+<resources>
+    <color name="thot_widget_app">#F5EFE4</color>
+    <color name="thot_widget_surface">#ECE4D6</color>
+    <color name="thot_widget_text">#2A1D17</color>
+    <color name="thot_widget_text2">#5C4A3E</color>
+    <color name="thot_widget_text3">#9A8A78</color>
+    <color name="thot_widget_accent">#2A1D17</color>
+    <color name="thot_widget_on_accent">#F5EFE4</color>
+    <color name="thot_widget_danger">#93402A</color>
+    <color name="thot_widget_line">#1F2A1D17</color>
+</resources>

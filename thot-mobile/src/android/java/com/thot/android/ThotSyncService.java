@@ -247,6 +247,7 @@ public final class ThotSyncService extends Service {
         observer = new FileObserver(getFilesDir().getAbsolutePath(), FileObserver.MOVED_TO | FileObserver.CLOSE_WRITE) {
             @Override public void onEvent(int event, String path) {
                 if (Reminders.FILE.equals(path)) Reminders.schedule(ThotSyncService.this);
+                else if (ThotWidgetStore.handle(ThotSyncService.this, path)) return;
                 else if (VISIBLE_FILE.equals(path)) main.post(new Runnable() {
                     @Override public void run() { stopIfAppVisible(); }
                 });

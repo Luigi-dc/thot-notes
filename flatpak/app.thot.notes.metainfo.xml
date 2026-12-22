@@ -22,6 +22,18 @@
   </description>
   <launchable type="desktop-id">app.thot.notes.desktop</launchable>
   <releases>
+    <release version="2.5.0" date="2026-12-21">
+      <description>
+        <p>
+          The Task page has a week strip and a month view: a tap on a day shows
+          that day's tasks with its daily note. On Android, two home screen
+          widgets show a bookmarked note to read and tick, and open Thot on a
+          new note, today's note, search or tasks; the keyboard now works on the
+          editor's real text, so suggestions, the space bar cursor and
+          Backspace selection behave as in other apps.
+        </p>
+      </description>
+    </release>
     <release version="2.4.0" date="2026-12-13">
       <description>
         <p>
